@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inventory and Sales</title>
+  <link rel="stylesheet" href="/lib/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/css/site.css">
+  <script src="/js/app.js" defer></script>
+</head>
+<body>
+  <nav class="navbar navbar-dark bg-dark">
+    <div class="container">
+      <span class="navbar-brand">Inventory and Sales</span>
+      <div id="account" class="text-white" hidden>
+        <span id="user-name" class="me-3"></span>
+        <button id="logout" class="btn btn-outline-light btn-sm">Sign out</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container py-5">
+    <div id="message" class="alert" role="alert" hidden></div>
+    <section id="login-section" class="card shadow-sm mx-auto login-card">
+      <div class="card-body p-4">
+        <h1 class="h3 mb-3">Sign in</h1>
+        <form id="login-form">
+          <label class="form-label" for="username">Username</label>
+          <input class="form-control mb-3" id="username" autocomplete="username" required>
+          <label class="form-label" for="password">Password</label>
+          <input class="form-control mb-4" id="password" type="password" autocomplete="current-password" required>
+          <button class="btn btn-primary w-100" type="submit">Sign in</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="workspace" hidden>
+      <h1 class="h3">Inventory and Sales</h1>
+      <p class="text-secondary">Choose a feature as the team completes it.</p>
+      <div class="row g-3">
+        <div class="col-md-6"><div class="card h-100"><div class="card-body"><h2 class="h5">Products and categories</h2><p class="mb-0 text-secondary">Feature to be developed.</p></div></div></div>
+        <div class="col-md-6"><div class="card h-100"><div class="card-body"><h2 class="h5">Suppliers and stock</h2><p class="mb-0 text-secondary">Feature to be developed.</p></div></div></div>
+        <div class="col-md-6"><div class="card h-100"><div class="card-body"><h2 class="h5">Sales</h2><p class="mb-0 text-secondary">Feature to be developed.</p></div></div></div>
+        <div class="col-md-6"><div class="card h-100"><div class="card-body"><h2 class="h5">Dashboard, alerts and reports</h2><p class="mb-0 text-secondary">Feature to be developed.</p></div></div></div>
+      </div>
+      <div class="mt-4">
+        <button id="check-database" class="btn btn-outline-primary">Check database connection</button>
+        <a href="/swagger" class="btn btn-outline-secondary">Open Swagger</a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

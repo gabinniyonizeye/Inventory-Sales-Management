@@ -1,6 +1,13 @@
 # Inventory and Sales Management
 
-An ASP.NET Core Razor Pages project for managing products, stock, and sales. Login and administrator-only user management are available; inventory and sales features are in progress. The project targets .NET 10.
+This repository contains two separate projects:
+
+- `InventorySalesManagement/`: the completed Razor Pages application.
+- `InventorySalesManagement.Api/`: the team's Web API foundation and the new features members will build. See `InventorySalesManagement.Api/README.md` for its setup and collaboration instructions.
+
+Both projects use the SQL scripts in `Database/InventorySalesDatabase/`. Keep local connection settings private. The instructions below describe the Razor project.
+
+The Razor Pages project manages products, stock and sales and targets .NET 10. The Web API project is a separate starting point for the team's new implementation.
 
 ## Setup
 
