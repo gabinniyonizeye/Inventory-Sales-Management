@@ -8,6 +8,7 @@ namespace InventorySalesManagement.Api.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class ProductsController : ControllerBase
     {
         private readonly IConfiguration _configuration;
@@ -62,6 +63,11 @@ namespace InventorySalesManagement.Api.Controllers
             if (!ModelState.IsValid) return BadRequest(ModelState);
             string connectionString = _configuration.GetConnectionString("DefaultConnection")!;
 
+            if (string.IsNullOrWhiteSpace(product.ProductName) || string.IsNullOrWhiteSpace(product.Unit))
+                return BadRequest("Product name and unit are required.");
+            if (!await ActiveCategoryExists(connectionString, product.CategoryId))
+                return BadRequest("Select an active category.");
+
             using (SqlConnection conn = new SqlConnection(connectionString))
             using (SqlCommand cmd = new SqlCommand("dbo.Product_Save", conn))
             {
@@ -87,6 +93,17 @@ namespace InventorySalesManagement.Api.Controllers
             if (!ModelState.IsValid) return BadRequest(ModelState);
 
             string connectionString = _configuration.GetConnectionString("DefaultConnection")!;
+            if (string.IsNullOrWhiteSpace(product.ProductName) || string.IsNullOrWhiteSpace(product.Unit))
+                return BadRequest("Product name and unit are required.");
+            if (!await ActiveCategoryExists(connectionString, product.CategoryId))
+                return BadRequest("Select an active category.");
+            using (SqlConnection checkConnection = new SqlConnection(connectionString))
+            using (SqlCommand check = new SqlCommand("SELECT COUNT(*) FROM dbo.Products WHERE ProductId=@id", checkConnection))
+            {
+                check.Parameters.Add("@id", SqlDbType.Int).Value = id;
+                await checkConnection.OpenAsync();
+                if (Convert.ToInt32(await check.ExecuteScalarAsync()) == 0) return NotFound("Product not found.");
+            }
             using (SqlConnection conn = new SqlConnection(connectionString))
             using (SqlCommand cmd = new SqlCommand("dbo.Product_Save", conn))
             {
@@ -119,6 +136,15 @@ namespace InventorySalesManagement.Api.Controllers
                 if (rows == 0) return NotFound("Product not found.");
             }
             return Ok("Product status updated successfully.");
+        }
+
+        private static async Task<bool> ActiveCategoryExists(string connectionString, int categoryId)
+        {
+            using SqlConnection connection = new SqlConnection(connectionString);
+            using SqlCommand command = new SqlCommand("SELECT COUNT(*) FROM dbo.Categories WHERE CategoryId=@id AND IsActive=1", connection);
+            command.Parameters.Add("@id", SqlDbType.Int).Value = categoryId;
+            await connection.OpenAsync();
+            return Convert.ToInt32(await command.ExecuteScalarAsync()) > 0;
         }
     }
 }

@@ -63,6 +63,8 @@ public class SalesController : ControllerBase
             return BadRequest(new { message = "A sale can have at most 100 lines." });
         foreach (SaleItemRequest item in request.Items)
         {
+            if (item == null)
+                return BadRequest(new { message = "Every sale line must contain a product and quantity." });
             if (item.ProductId <= 0)
                 return BadRequest(new { message = "Choose a valid product for every line." });
             if (item.Quantity <= 0)

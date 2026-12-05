@@ -8,6 +8,7 @@ namespace InventorySalesManagement.Api.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class CategoriesController : ControllerBase
     {
         private readonly IConfiguration _configuration;
@@ -52,6 +53,7 @@ namespace InventorySalesManagement.Api.Controllers
         public async Task<IActionResult> CreateCategory([FromBody] Category category)
         {
             if (!ModelState.IsValid) return BadRequest(ModelState);
+            if (string.IsNullOrWhiteSpace(category.CategoryName)) return BadRequest("Category name is required.");
             string connectionString = _configuration.GetConnectionString("DefaultConnection")!;
 
             using (SqlConnection conn = new SqlConnection(connectionString))
@@ -59,7 +61,7 @@ namespace InventorySalesManagement.Api.Controllers
             {
                 cmd.Parameters.AddWithValue("@Name", category.CategoryName.Trim());
                 await conn.OpenAsync();
-                int exists = (int)await cmd.ExecuteScalarAsync();
+                int exists = Convert.ToInt32(await cmd.ExecuteScalarAsync());
                 if (exists > 0) return BadRequest("A category with this name already exists.");
             }
 
@@ -83,8 +85,20 @@ namespace InventorySalesManagement.Api.Controllers
         {
             if (id != category.CategoryId) return BadRequest("ID mismatch");
             if (!ModelState.IsValid) return BadRequest(ModelState);
+            if (string.IsNullOrWhiteSpace(category.CategoryName)) return BadRequest("Category name is required.");
 
             string connectionString = _configuration.GetConnectionString("DefaultConnection")!;
+            using (SqlConnection checkConnection = new SqlConnection(connectionString))
+            {
+                await checkConnection.OpenAsync();
+                using SqlCommand check = new SqlCommand("SELECT COUNT(*) FROM dbo.Categories WHERE CategoryId=@id", checkConnection);
+                check.Parameters.Add("@id", SqlDbType.Int).Value = id;
+                if (Convert.ToInt32(await check.ExecuteScalarAsync()) == 0) return NotFound("Category not found.");
+                using SqlCommand duplicate = new SqlCommand("SELECT COUNT(*) FROM dbo.Categories WHERE CategoryName=@name AND CategoryId<>@id", checkConnection);
+                duplicate.Parameters.Add("@name", SqlDbType.NVarChar, 100).Value = category.CategoryName.Trim();
+                duplicate.Parameters.Add("@id", SqlDbType.Int).Value = id;
+                if (Convert.ToInt32(await duplicate.ExecuteScalarAsync()) > 0) return BadRequest("A category with this name already exists.");
+            }
             using (SqlConnection conn = new SqlConnection(connectionString))
             using (SqlCommand cmd = new SqlCommand("dbo.Category_Save", conn))
             {
