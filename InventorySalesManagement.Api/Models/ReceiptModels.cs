@@ -5,7 +5,7 @@ public class ReceiptItemRequest
 {
     public int ProductId { get; set; }
     public int Quantity { get; set; }
-    public decimal UnitCost { get; set; }
+    public decimal? UnitCost { get; set; }
     public DateTime? ExpiryDate { get; set; }
 }
 
@@ -52,6 +52,7 @@ public class BatchInfo
     public decimal UnitCost { get; set; }
     public string? ExpiryDate { get; set; }
     public bool IsExpired { get; set; }
+    public bool IsNearExpiry { get; set; }
 }
 
 // Supplier info for dropdowns (active suppliers only).

@@ -10,3 +10,5 @@ CreatedAt uses the SQL Server local time. Keep local connection settings out of 
 
 
 The financial overview estimates month-to-date sales less recorded batch costs and the purchase cost of remaining stock that expired in the month. It is not net profit and does not account for rent, wages, taxes or other expenses. Expiry values can change if stock records are corrected.
+
+After script 11, run `12_SupplierSaveOutput.sql`. Existing databases must also run script 12 before using supplier creation or editing. This updates a procedure without recreating tables.

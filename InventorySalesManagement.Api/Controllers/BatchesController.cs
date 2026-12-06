@@ -11,7 +11,7 @@ namespace InventorySalesManagement.Api.Controllers;
 // Administrator only.
 [ApiController]
 [Route("api/batches")]
-[Authorize(Roles = "Administrator")]
+[Authorize]
 public class BatchesController : ControllerBase
 {
     private readonly IConfiguration configuration;
@@ -50,15 +50,16 @@ public class BatchesController : ControllerBase
                     QuantityRemaining = Convert.ToInt32(reader["QuantityRemaining"]),
                     UnitCost = Convert.ToDecimal(reader["UnitCost"]),
                     ExpiryDate = expiryDate?.ToString("yyyy-MM-dd"),
-                    IsExpired = isExpired
+                    IsExpired = isExpired,
+                    IsNearExpiry = expiryDate.HasValue && !isExpired && expiryDate.Value.Date <= DateTime.Today.AddDays(7)
                 });
             }
 
             return Ok(batches);
         }
-        catch (SqlException ex)
+        catch (SqlException)
         {
-            return StatusCode(500, new { message = "Database error: " + ex.Message });
+            return StatusCode(500, new { message = "The database request failed. Please try again." });
         }
     }
 }

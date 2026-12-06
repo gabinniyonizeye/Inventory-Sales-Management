@@ -54,9 +54,9 @@ public class SuppliersController : ControllerBase
 
             return Ok(suppliers);
         }
-        catch (SqlException ex)
+        catch (SqlException)
         {
-            return StatusCode(500, new { message = "Database error: " + ex.Message });
+            return StatusCode(500, new { message = "The database request failed. Please try again." });
         }
     }
 
@@ -92,9 +92,9 @@ public class SuppliersController : ControllerBase
 
             return NotFound(new { message = "Supplier not found." });
         }
-        catch (SqlException ex)
+        catch (SqlException)
         {
-            return StatusCode(500, new { message = "Database error: " + ex.Message });
+            return StatusCode(500, new { message = "The database request failed. Please try again." });
         }
     }
 
@@ -122,7 +122,7 @@ public class SuppliersController : ControllerBase
             using SqlConnection connection = database.OpenConnection();
             using SqlCommand command = Database.Procedure(connection, "dbo.Supplier_Save");
 
-            command.Parameters.Add("@SupplierId", SqlDbType.Int).Value = 0; // 0 for new
+            command.Parameters.Add("@SupplierId", SqlDbType.Int).Value = DBNull.Value;
             command.Parameters.Add("@SupplierName", SqlDbType.NVarChar, 150).Value = 
                 request.SupplierName.Trim();
             command.Parameters.Add("@Phone", SqlDbType.NVarChar, 30).Value = 
@@ -131,6 +131,8 @@ public class SuppliersController : ControllerBase
                 string.IsNullOrWhiteSpace(request.Email) ? DBNull.Value : (object)request.Email.Trim();
             command.Parameters.Add("@Address", SqlDbType.NVarChar, 250).Value = 
                 string.IsNullOrWhiteSpace(request.Address) ? DBNull.Value : (object)request.Address.Trim();
+
+            command.Parameters.Add("@IsActive", SqlDbType.Bit).Value = request.IsActive;
 
             SqlParameter supplierId = command.Parameters.Add("@NewSupplierId", SqlDbType.Int);
             supplierId.Direction = ParameterDirection.Output;
@@ -145,9 +147,9 @@ public class SuppliersController : ControllerBase
 
             return BadRequest(new { message = "Failed to create supplier." });
         }
-        catch (SqlException ex)
+        catch (SqlException)
         {
-            return StatusCode(500, new { message = "Database error: " + ex.Message });
+            return StatusCode(500, new { message = "The database request failed. Please try again." });
         }
     }
 
@@ -187,15 +189,20 @@ public class SuppliersController : ControllerBase
             command.Parameters.Add("@Address", SqlDbType.NVarChar, 250).Value = 
                 string.IsNullOrWhiteSpace(request.Address) ? DBNull.Value : (object)request.Address.Trim();
 
+            command.Parameters.Add("@IsActive", SqlDbType.Bit).Value = request.IsActive;
+
             command.Parameters.Add("@NewSupplierId", SqlDbType.Int).Direction = ParameterDirection.Output;
 
             command.ExecuteNonQuery();
-
             return Ok(new { message = "Supplier updated successfully." });
         }
-        catch (SqlException ex)
+        catch (SqlException ex) when (ex.Number == 50012)
         {
-            return StatusCode(500, new { message = "Database error: " + ex.Message });
+            return NotFound(new { message = "Supplier not found." });
+        }
+        catch (SqlException)
+        {
+            return StatusCode(500, new { message = "The supplier could not be updated." });
         }
     }
 
@@ -246,9 +253,9 @@ public class SuppliersController : ControllerBase
             string newStatus = !currentStatus ? "activated" : "deactivated";
             return Ok(new { message = $"Supplier {newStatus} successfully.", isActive = !currentStatus });
         }
-        catch (SqlException ex)
+        catch (SqlException)
         {
-            return StatusCode(500, new { message = "Database error: " + ex.Message });
+            return StatusCode(500, new { message = "The database request failed. Please try again." });
         }
     }
 

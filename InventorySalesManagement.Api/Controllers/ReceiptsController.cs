@@ -53,9 +53,9 @@ public class ReceiptsController : ControllerBase
 
             return Ok(suppliers);
         }
-        catch (SqlException ex)
+        catch (SqlException)
         {
-            return StatusCode(500, new { message = "Database error: " + ex.Message });
+            return StatusCode(500, new { message = "The database request failed. Please try again." });
         }
     }
 
@@ -90,9 +90,9 @@ public class ReceiptsController : ControllerBase
 
             return Ok(products);
         }
-        catch (SqlException ex)
+        catch (SqlException)
         {
-            return StatusCode(500, new { message = "Database error: " + ex.Message });
+            return StatusCode(500, new { message = "The database request failed. Please try again." });
         }
     }
 
@@ -130,13 +130,8 @@ public class ReceiptsController : ControllerBase
             if (item.Quantity > 1000000)
                 return BadRequest(new { message = "A quantity is too large." });
 
-            if (item.UnitCost < 0)
-                return BadRequest(new { message = "Unit cost cannot be negative." });
-
-            // Check for duplicate products
-            int productCount = request.Items.Count(x => x.ProductId == item.ProductId);
-            if (productCount > 1)
-                return BadRequest(new { message = "You cannot add the same product multiple times. Create separate receipts or combine quantities." });
+            if (!item.UnitCost.HasValue || item.UnitCost.Value < 0)
+                return BadRequest(new { message = "Enter a unit cost that is zero or greater." });
         }
 
         // 2. Find who is receiving (saved in the login cookie)
@@ -178,9 +173,13 @@ public class ReceiptsController : ControllerBase
 
             return BadRequest(new { message = "Failed to create receipt. Please check supplier and products." });
         }
-        catch (SqlException ex)
+        catch (SqlException ex) when (ex.Number == 50004 || ex.Number == 50005 || ex.Number == 50006)
         {
-            return StatusCode(500, new { message = "Database error: " + ex.Message });
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (SqlException)
+        {
+            return StatusCode(500, new { message = "The receipt could not be saved." });
         }
     }
 
@@ -195,7 +194,7 @@ public class ReceiptsController : ControllerBase
         {
             Database database = new Database(configuration);
             using SqlConnection connection = database.OpenConnection();
-            using SqlCommand command = Database.Procedure(connection, "dbo.StockReceipt_GetAll");
+            using SqlCommand command = new SqlCommand("SELECT r.StockReceiptId,r.ReceivedAt,r.Notes,s.SupplierName,u.FullName AS ReceivedByName FROM dbo.StockReceipts r JOIN dbo.Suppliers s ON s.SupplierId=r.SupplierId JOIN dbo.Users u ON u.UserId=r.ReceivedByUserId ORDER BY r.ReceivedAt DESC, r.StockReceiptId DESC", connection);
 
             using SqlDataReader reader = command.ExecuteReader();
             while (reader.Read())
@@ -212,9 +211,9 @@ public class ReceiptsController : ControllerBase
 
             return Ok(receipts);
         }
-        catch (SqlException ex)
+        catch (SqlException)
         {
-            return StatusCode(500, new { message = "Database error: " + ex.Message });
+            return StatusCode(500, new { message = "The database request failed. Please try again." });
         }
     }
 
@@ -272,9 +271,9 @@ public class ReceiptsController : ControllerBase
 
             return Ok(receipt);
         }
-        catch (SqlException ex)
+        catch (SqlException)
         {
-            return StatusCode(500, new { message = "Database error: " + ex.Message });
+            return StatusCode(500, new { message = "The database request failed. Please try again." });
         }
     }
 }
