@@ -6,12 +6,15 @@
   let isOpen = false;
   let isSending = false;
   let lastLoadedRole = null;
+  let isAuthenticated = false;
+  let assistantEnabled = true;
 
-  // Floating bottom-right launcher button
+  // Floating bottom-right launcher button (hidden until user is signed in)
   const fab = document.createElement('button');
   fab.id = 'assistant-fab';
   fab.type = 'button';
   fab.className = 'assistant-fab';
+  fab.hidden = true;
   fab.setAttribute('aria-label', 'Open Inventory & Sales Assistant');
   fab.setAttribute('aria-expanded', 'false');
   fab.innerHTML =
@@ -68,6 +71,10 @@
   header.appendChild(headerLeft);
   header.appendChild(headerActions);
 
+  const warningBar = document.createElement('div');
+  warningBar.className = 'alert alert-warning py-1 px-2 mb-0 small rounded-0';
+  warningBar.hidden = true;
+
   const messagesBox = document.createElement('div');
   messagesBox.className = 'assistant-panel-messages';
   messagesBox.setAttribute('aria-live', 'polite');
@@ -94,6 +101,7 @@
   form.appendChild(sendBtn);
 
   panel.appendChild(header);
+  panel.appendChild(warningBar);
   panel.appendChild(messagesBox);
   panel.appendChild(quickBar);
   panel.appendChild(form);
@@ -169,45 +177,85 @@
 
   function setSending(sending) {
     isSending = sending;
-    input.disabled = sending;
-    sendBtn.disabled = sending;
-    quickBar.querySelectorAll('button').forEach(b => (b.disabled = sending));
+    input.disabled = sending || !assistantEnabled;
+    sendBtn.disabled = sending || !assistantEnabled;
+    quickBar.querySelectorAll('button').forEach(b => (b.disabled = sending || !assistantEnabled));
     sendBtn.textContent = sending ? '...' : 'Send';
   }
 
   function getGreeting(level) {
     if (level === 'Admin') return 'Hi! Ask me about inventory, sales, suppliers, or system health.';
-    if (level === 'Staff') return 'Hi! Ask me about stock levels, suppliers, or your recent sales.';
-    return 'Hi! Ask me about our products and categories.';
+    return 'Hi! Ask me about stock levels, active suppliers, or your recent sales.';
   }
 
+  function applyAuthState(user) {
+    isAuthenticated = Boolean(user);
+    fab.hidden = !isAuthenticated;
+    if (!isAuthenticated) {
+      isOpen = false;
+      panel.hidden = true;
+      fab.setAttribute('aria-expanded', 'false');
+      lastLoadedRole = null;
+      historyEntries.length = 0;
+      messagesBox.innerHTML = '';
+      warningBar.hidden = true;
+    } else if (isOpen) {
+      refreshCapabilities();
+    }
+  }
+
+  window.syncAssistantWidget = applyAuthState;
+
   async function refreshCapabilities() {
+    if (!isAuthenticated) return;
     try {
       const res = await fetch('/api/aiassistant/capabilities');
+      if (res.status === 401) {
+        applyAuthState(null);
+        return;
+      }
       if (!res.ok) return;
       const data = await res.json();
-      const level = data.accessLevel || 'Guest';
+      const level = data.accessLevel || 'Staff';
+      assistantEnabled = data.enabled !== false;
 
-      subEl.textContent = level === 'Guest' ? 'Guest mode' : `${data.role || level} mode`;
+      subEl.textContent = !assistantEnabled
+        ? 'Currently disabled'
+        : `${data.role || level} mode`;
+
+      if (!data.auditTableReady && data.auditStatusMessage) {
+        warningBar.textContent = data.auditStatusMessage;
+        warningBar.hidden = false;
+      } else {
+        warningBar.hidden = true;
+      }
 
       if (lastLoadedRole !== level) {
         lastLoadedRole = level;
         historyEntries.length = 0;
         messagesBox.innerHTML = '';
-        appendMessage('assistant', getGreeting(level));
+        appendMessage(
+          'assistant',
+          assistantEnabled ? getGreeting(level) : 'The AI assistant is currently disabled by administrator configuration.',
+          { blocked: !assistantEnabled }
+        );
       }
 
       quickBar.innerHTML = '';
-      (data.exampleQueries || []).slice(0, 3).forEach(q => {
-        const chip = document.createElement('button');
-        chip.type = 'button';
-        chip.className = 'btn btn-outline-secondary btn-sm assistant-quick-chip';
-        chip.textContent = q;
-        chip.addEventListener('click', () => {
-          if (!isSending) sendQuestion(q);
+      if (assistantEnabled) {
+        (data.exampleQueries || []).slice(0, 3).forEach(q => {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'btn btn-outline-secondary btn-sm assistant-quick-chip';
+          chip.textContent = q;
+          chip.addEventListener('click', () => {
+            if (!isSending) sendQuestion(q);
+          });
+          quickBar.appendChild(chip);
         });
-        quickBar.appendChild(chip);
-      });
+      }
+
+      setSending(false);
     } catch {
       subEl.textContent = 'Offline';
     }
@@ -215,7 +263,7 @@
 
   async function sendQuestion(text) {
     const question = text.trim();
-    if (!question || isSending) return;
+    if (!question || isSending || !assistantEnabled) return;
 
     appendMessage('user', question);
     input.value = '';
@@ -230,10 +278,25 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question, conversationHistory: conv })
       });
+
+      if (res.status === 401) {
+        typing.remove();
+        applyAuthState(null);
+        return;
+      }
+
       const data = await res.json().catch(() => ({}));
       typing.remove();
 
-      if (res.status === 429) {
+      if (data.auditWarning) {
+        warningBar.textContent = data.auditWarning;
+        warningBar.hidden = false;
+      }
+
+      if (res.status === 503) {
+        assistantEnabled = false;
+        appendMessage('assistant', data.answer || 'The AI assistant is currently disabled.', { blocked: true });
+      } else if (res.status === 429) {
         appendMessage('assistant', data.answer || 'Please wait a moment before sending another question.', {
           blocked: true,
           securityAlert: true
@@ -255,17 +318,18 @@
       appendMessage('assistant', 'Could not reach the assistant right now.', { blocked: true });
     } finally {
       setSending(false);
-      input.focus();
+      if (assistantEnabled) input.focus();
     }
   }
 
   function togglePanel(forceOpen) {
+    if (!isAuthenticated) return;
     isOpen = typeof forceOpen === 'boolean' ? forceOpen : !isOpen;
     panel.hidden = !isOpen;
     fab.setAttribute('aria-expanded', String(isOpen));
     if (isOpen) {
       refreshCapabilities();
-      setTimeout(() => input.focus(), 50);
+      setTimeout(() => { if (assistantEnabled) input.focus(); }, 50);
     }
   }
 
@@ -275,4 +339,10 @@
     e.preventDefault();
     sendQuestion(input.value);
   });
+
+  // Initial auth check so widget only renders for signed-in users
+  fetch('/api/auth/me')
+    .then(r => (r.ok ? r.json() : null))
+    .then(user => applyAuthState(user))
+    .catch(() => applyAuthState(null));
 })();

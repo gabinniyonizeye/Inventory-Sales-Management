@@ -34,11 +34,14 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions
     WebRootPath = Path.Combine(contentRoot, "wwwroot")
 });
 
-// Load local appsettings.Development.json even when launched directly via the .exe (e.g. VS Folder View)
+// Load local appsettings.Development.json even when launched directly via the .exe (e.g. VS Folder View),
+// while keeping User Secrets, environment variables, and command-line arguments at higher precedence.
 builder.Configuration.AddJsonFile(
     Path.Combine(contentRoot, "appsettings.Development.json"),
     optional: true,
     reloadOnChange: true);
+builder.Configuration.AddEnvironmentVariables();
+builder.Configuration.AddCommandLine(args);
 
 // Controllers handle API requests. Swagger helps us test them.
 builder.Services.AddControllers();
@@ -55,9 +58,16 @@ builder.Services.AddScoped<IAiContextBuilder, AiContextBuilder>();
 builder.Services.AddScoped<IAiAuditLogger, AiAuditLogger>();
 builder.Services.AddSingleton<IRateLimitService, RateLimitService>();
 
-// Register AI service - use Gemini if configured and enabled, otherwise use context-grounded Mock
+// Register AI service:
+// - Enabled == false -> DisabledAiService (honors disabled setting)
+// - Enabled == true + ApiKey set -> GeminiAiService
+// - Enabled == true + ApiKey empty -> MockAiService (context-grounded local fallback)
 var geminiSettings = builder.Configuration.GetSection("Gemini").Get<GeminiSettings>();
-if (geminiSettings?.Enabled == true && !string.IsNullOrWhiteSpace(geminiSettings.ApiKey))
+if (geminiSettings?.Enabled == false)
+{
+    builder.Services.AddScoped<IAiService, DisabledAiService>();
+}
+else if (!string.IsNullOrWhiteSpace(geminiSettings?.ApiKey))
 {
     builder.Services.AddScoped<IAiService, GeminiAiService>();
 }

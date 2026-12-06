@@ -3,6 +3,8 @@ const ASSISTANT_NAME = 'Inventory & Sales Assistant';
 const roleBadge = document.getElementById('role-badge');
 const homeLink = document.getElementById('home-link');
 const statusBanner = document.getElementById('status-banner');
+const signInRequired = document.getElementById('signin-required');
+const assistantWorkspace = document.getElementById('assistant-workspace');
 const roleDescription = document.getElementById('role-description');
 const exampleQueriesContainer = document.getElementById('example-queries');
 const restrictionsList = document.getElementById('restrictions-list');
@@ -17,12 +19,13 @@ const refreshAuditButton = document.getElementById('refresh-audit');
 const auditList = document.getElementById('audit-list');
 
 const historyEntries = [];
-let currentAccessLevel = 'Guest';
+let currentAccessLevel = 'Staff';
 let isSending = false;
+let assistantEnabled = true;
 
-function showBanner(text, isError) {
+function showBanner(text, variant = 'warning') {
   statusBanner.textContent = text;
-  statusBanner.className = isError ? 'alert alert-danger' : 'alert alert-info';
+  statusBanner.className = `alert alert-${variant}`;
   statusBanner.hidden = false;
 }
 
@@ -117,10 +120,10 @@ function showTypingIndicator() {
 
 function setSendingState(sending) {
   isSending = sending;
-  questionInput.disabled = sending;
-  sendButton.disabled = sending;
+  questionInput.disabled = sending || !assistantEnabled;
+  sendButton.disabled = sending || !assistantEnabled;
   exampleQueriesContainer.querySelectorAll('button').forEach(btn => {
-    btn.disabled = sending;
+    btn.disabled = sending || !assistantEnabled;
   });
 
   if (sending) {
@@ -144,33 +147,48 @@ function formatConversationHistory() {
 }
 
 function getWelcomeGreeting() {
+  if (!assistantEnabled) {
+    return 'The Inventory & Sales Assistant is currently disabled by administrator configuration.';
+  }
   if (currentAccessLevel === 'Admin') {
     return 'Hi! Ask me about inventory, sales, suppliers, or system health.';
   }
-  if (currentAccessLevel === 'Staff') {
-    return 'Hi! Ask me about stock levels, suppliers, or your recent sales.';
-  }
-  return 'Hi! Ask me about our products and categories.';
+  return 'Hi! Ask me about stock levels, active suppliers, or your recent sales.';
 }
 
 async function loadCapabilities() {
   try {
     const response = await fetch('/api/aiassistant/capabilities');
+    if (response.status === 401) {
+      roleBadge.textContent = 'Signed out';
+      roleBadge.className = 'badge bg-secondary';
+      homeLink.textContent = 'Sign in';
+      assistantWorkspace.hidden = true;
+      signInRequired.hidden = false;
+      return;
+    }
+
     if (!response.ok) throw new Error('Failed to load capabilities');
     const data = await response.json();
 
-    currentAccessLevel = data.accessLevel || 'Guest';
-    roleBadge.textContent = currentAccessLevel === 'Guest'
-      ? 'Guest Visitor'
-      : (data.role || currentAccessLevel);
-    roleBadge.className = currentAccessLevel === 'Admin'
-      ? 'badge bg-danger'
-      : currentAccessLevel === 'Staff'
-        ? 'badge bg-primary'
-        : 'badge bg-secondary';
+    signInRequired.hidden = true;
+    assistantWorkspace.hidden = false;
 
-    homeLink.textContent = data.isAuthenticated ? 'Back to Home' : 'Sign in';
+    currentAccessLevel = data.accessLevel || 'Staff';
+    assistantEnabled = data.enabled !== false;
+
+    roleBadge.textContent = data.role || currentAccessLevel;
+    roleBadge.className = currentAccessLevel === 'Admin' ? 'badge bg-danger' : 'badge bg-primary';
+    homeLink.textContent = 'Back to Home';
     roleDescription.textContent = data.description || '';
+
+    if (!assistantEnabled) {
+      showBanner('The AI assistant is currently disabled (Gemini:Enabled is false).', 'warning');
+    } else if (!data.auditTableReady && data.auditStatusMessage) {
+      showBanner(data.auditStatusMessage, 'warning');
+    } else {
+      hideBanner();
+    }
 
     exampleQueriesContainer.innerHTML = '';
     (data.exampleQueries || []).forEach(q => {
@@ -179,7 +197,7 @@ async function loadCapabilities() {
       btn.className = 'btn btn-outline-secondary btn-sm text-start';
       btn.textContent = q;
       btn.addEventListener('click', () => {
-        if (isSending) return;
+        if (isSending || !assistantEnabled) return;
         questionInput.value = q;
         submitQuestion(q);
       });
@@ -200,9 +218,10 @@ async function loadCapabilities() {
       auditPanel.hidden = true;
     }
 
-    appendMessage('assistant', getWelcomeGreeting(data));
-  } catch (err) {
-    showBanner('Unable to reach the Inventory & Sales Assistant right now. Please make sure the server is running.', true);
+    setSendingState(false);
+    appendMessage('assistant', getWelcomeGreeting(), { blocked: !assistantEnabled });
+  } catch {
+    showBanner('Unable to reach the Inventory & Sales Assistant right now. Please make sure the server is running.', 'danger');
   }
 }
 
@@ -211,15 +230,26 @@ async function loadAuditLogs() {
   try {
     const alertsOnly = alertsOnlyCheckbox.checked ? 'true' : 'false';
     const response = await fetch(`/api/aiassistant/audit?days=30&alertsOnly=${alertsOnly}`);
-    if (!response.ok) {
+    const payload = await response.json().catch(() => null);
+
+    auditList.innerHTML = '';
+
+    if (response.status === 503) {
+      const alertBox = document.createElement('div');
+      alertBox.className = 'alert alert-warning mb-0 small';
+      alertBox.textContent = (payload && payload.message)
+        ? payload.message
+        : 'AI audit table dbo.AiAssistantAudit is missing. Run Database/InventorySalesDatabase/10_AiAssistant_Audit_Table.sql.';
+      auditList.appendChild(alertBox);
+      return;
+    }
+
+    if (!response.ok || !Array.isArray(payload)) {
       auditList.textContent = 'Unable to load audit logs.';
       return;
     }
 
-    const logs = await response.json();
-    auditList.innerHTML = '';
-
-    if (!logs.length) {
+    if (!payload.length) {
       const empty = document.createElement('p');
       empty.className = 'text-secondary mb-0';
       empty.textContent = alertsOnlyCheckbox.checked ? 'No security alerts in the last 30 days.' : 'No audit entries recorded yet.';
@@ -227,7 +257,7 @@ async function loadAuditLogs() {
       return;
     }
 
-    logs.slice(0, 20).forEach(entry => {
+    payload.slice(0, 20).forEach(entry => {
       const item = document.createElement('div');
       item.className = entry.securityAlert ? 'border rounded p-2 mb-2 border-danger bg-danger-subtle' : 'border rounded p-2 mb-2 bg-light';
 
@@ -256,16 +286,15 @@ async function loadAuditLogs() {
 
       auditList.appendChild(item);
     });
-  } catch (err) {
+  } catch {
     auditList.textContent = 'Could not load audit logs.';
   }
 }
 
 async function submitQuestion(questionText) {
   const question = questionText.trim();
-  if (!question || isSending) return;
+  if (!question || isSending || !assistantEnabled) return;
 
-  hideBanner();
   appendMessage('user', question);
   questionInput.value = '';
   setSendingState(true);
@@ -282,16 +311,30 @@ async function submitQuestion(questionText) {
       })
     });
 
-    const data = await response.json();
+    if (response.status === 401) {
+      typingIndicator.remove();
+      assistantWorkspace.hidden = true;
+      signInRequired.hidden = false;
+      return;
+    }
+
+    const data = await response.json().catch(() => ({}));
     typingIndicator.remove();
 
-    if (response.status === 429) {
-      appendMessage('assistant', data.answer || 'You are sending messages a bit too quickly. Please wait a moment and try again.', {
+    if (data.auditWarning) {
+      showBanner(data.auditWarning, 'warning');
+    }
+
+    if (response.status === 503) {
+      assistantEnabled = false;
+      appendMessage('assistant', data.answer || 'The AI assistant is currently disabled.', { blocked: true });
+    } else if (response.status === 429) {
+      appendMessage('assistant', data.answer || 'You are sending messages too quickly. Please wait a moment.', {
         blocked: true,
         securityAlert: true
       });
     } else if (!response.ok) {
-      showBanner(data.detail || data.title || 'Sorry, something went wrong with your request.', true);
+      showBanner(data.detail || data.title || 'Sorry, something went wrong with your request.', 'danger');
     } else {
       appendMessage('assistant', data.answer || 'I could not generate a response right now. Please try again.', {
         blocked: Boolean(data.blocked),
@@ -307,12 +350,12 @@ async function submitQuestion(questionText) {
     if (currentAccessLevel === 'Admin') {
       loadAuditLogs();
     }
-  } catch (err) {
+  } catch {
     typingIndicator.remove();
-    showBanner('Connection lost while waiting for a reply. Please try again.', true);
+    showBanner('Connection lost while waiting for a reply. Please try again.', 'danger');
   } finally {
     setSendingState(false);
-    questionInput.focus();
+    if (assistantEnabled) questionInput.focus();
   }
 }
 
@@ -325,7 +368,7 @@ clearChatButton.addEventListener('click', () => {
   if (isSending) return;
   historyEntries.length = 0;
   chatMessages.innerHTML = '';
-  appendMessage('assistant', `Fresh chat started! How can I help you today?`);
+  appendMessage('assistant', 'Fresh chat started! How can I help you today?');
 });
 
 refreshAuditButton.addEventListener('click', loadAuditLogs);

@@ -5,7 +5,7 @@ The Web API application provides sign-in, user management, products and categori
 ## Set up on your computer
 
 1. Install the .NET 10 SDK, Visual Studio's ASP.NET workload, SQL Server and SSMS.
-2. Use the scripts in `../Database/InventorySalesDatabase` in the order in its README to create your local database. Existing databases must run `12_SupplierSaveOutput.sql`. Pulling code does not run SQL scripts.
+2. Use the scripts in `../Database/InventorySalesDatabase` in the order in its README to create your local database. Existing databases must run `10_AiAssistant_Audit_Table.sql` (AI audit logging) and `12_SupplierSaveOutput.sql`. Pulling code does not run SQL scripts. See `AI_CONFIGURATION.md` for optional Gemini API key configuration and AI data-sharing details.
 3. Copy `appsettings.Development.example.json` to `appsettings.Development.json`. Replace `YOUR_SQL_SERVER` with your own SQL Server instance. This local file is ignored by Git; never commit real passwords or connection secrets.
 4. Open `InventorySalesManagement.Api.slnx` in Visual Studio and run the HTTPS profile. Open the displayed address for the interface and add `/swagger` for Swagger.
 5. Development accounts are `admin` / `AdminTest!2026` and `sales` / `StaffTest!2026`. These are shared examples for testing only, not real business passwords.

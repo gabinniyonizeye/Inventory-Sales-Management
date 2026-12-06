@@ -3,14 +3,38 @@ using Microsoft.Data.SqlClient;
 
 namespace InventorySalesManagement.Api.Security;
 
+public sealed class AuditSetupStatus
+{
+    public bool IsReady { get; init; }
+    public bool TableMissing { get; init; }
+    public string Message { get; init; } = string.Empty;
+}
+
+public sealed class AuditWriteResult
+{
+    public int? AuditId { get; init; }
+    public bool Logged { get; init; }
+    public bool TableMissing { get; init; }
+    public string? Warning { get; init; }
+}
+
+public sealed class AuditQueryResult
+{
+    public bool TableMissing { get; init; }
+    public string? SetupMessage { get; init; }
+    public List<AiAuditLog> Logs { get; init; } = new();
+}
+
 /// <summary>
-/// Logs all AI assistant interactions and security alerts for audit and compliance.
+/// Logs AI assistant interactions and security alerts with sensitive-data redaction,
+/// and clearly reports when dbo.AiAssistantAudit has not been created yet.
 /// </summary>
 public interface IAiAuditLogger
 {
-    Task<int?> LogQueryAsync(string userId, string accessLevel, string query, bool isValid, bool securityAlert = false, string? rejectionReason = null);
-    Task LogResponseAsync(int? auditId, string userId, string query, string response, int tokenCount, bool success);
-    Task<List<AiAuditLog>> GetAuditLogsAsync(int days = 30, bool alertsOnly = false, int maxRows = 100);
+    Task<AuditSetupStatus> CheckSetupAsync();
+    Task<AuditWriteResult> LogQueryAsync(string userId, string accessLevel, string query, bool isValid, bool securityAlert = false, string? rejectionReason = null);
+    Task LogResponseAsync(int? auditId, string userId, string response, int tokenCount, bool success);
+    Task<AuditQueryResult> GetAuditLogsAsync(int days = 30, bool alertsOnly = false, int maxRows = 100);
 }
 
 public class AiAuditLog
@@ -30,12 +54,20 @@ public class AiAuditLog
 
 public class AiAuditLogger : IAiAuditLogger
 {
+    public const string MissingTableInstruction =
+        "AI audit logging is not set up: table dbo.AiAssistantAudit was not found. Run Database/InventorySalesDatabase/10_AiAssistant_Audit_Table.sql against InventorySalesDB in SSMS.";
+
     private readonly IConfiguration _config;
+    private readonly IAiSecurityPolicy _securityPolicy;
     private readonly ILogger<AiAuditLogger> _logger;
 
-    public AiAuditLogger(IConfiguration config, ILogger<AiAuditLogger> logger)
+    public AiAuditLogger(
+        IConfiguration config,
+        IAiSecurityPolicy securityPolicy,
+        ILogger<AiAuditLogger> logger)
     {
         _config = config;
+        _securityPolicy = securityPolicy;
         _logger = logger;
     }
 
@@ -58,7 +90,42 @@ public class AiAuditLogger : IAiAuditLogger
         }
     }
 
-    public async Task<int?> LogQueryAsync(
+    public async Task<AuditSetupStatus> CheckSetupAsync()
+    {
+        string? connectionString = GetFastConnectionString();
+        if (connectionString == null)
+        {
+            return new AuditSetupStatus
+            {
+                IsReady = false,
+                TableMissing = false,
+                Message = "Database connection is not configured. Configure appsettings.Development.json and run Database/InventorySalesDatabase/10_AiAssistant_Audit_Table.sql."
+            };
+        }
+
+        try
+        {
+            await using var connection = new SqlConnection(connectionString);
+            await connection.OpenAsync();
+            await using var cmd = new SqlCommand("SELECT CASE WHEN OBJECT_ID('dbo.AiAssistantAudit', 'U') IS NOT NULL THEN 1 ELSE 0 END", connection);
+            bool exists = Convert.ToInt32(await cmd.ExecuteScalarAsync()) == 1;
+            return exists
+                ? new AuditSetupStatus { IsReady = true, TableMissing = false, Message = "Audit logging is active." }
+                : new AuditSetupStatus { IsReady = false, TableMissing = true, Message = MissingTableInstruction };
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Could not verify AI audit table setup.");
+            return new AuditSetupStatus
+            {
+                IsReady = false,
+                TableMissing = false,
+                Message = "Unable to connect to SQL Server to verify dbo.AiAssistantAudit."
+            };
+        }
+    }
+
+    public async Task<AuditWriteResult> LogQueryAsync(
         string userId,
         string accessLevel,
         string query,
@@ -66,17 +133,24 @@ public class AiAuditLogger : IAiAuditLogger
         bool securityAlert = false,
         string? rejectionReason = null)
     {
+        // Always redact sensitive details before writing to application logs OR database audit records
+        string safeQuery = _securityPolicy.SanitizeForLogging(query);
+
         if (securityAlert)
         {
             _logger.LogWarning(
-                "AI SECURITY ALERT | User={UserId} | Role={AccessLevel} | Reason={Reason} | Query={Query}",
-                userId, accessLevel, rejectionReason ?? "PolicyViolation", query);
+                "AI SECURITY ALERT | User={UserId} | Role={AccessLevel} | Reason={Reason}",
+                userId, accessLevel, rejectionReason ?? "PolicyViolation");
         }
 
         string? connectionString = GetFastConnectionString();
         if (connectionString == null)
         {
-            return null;
+            return new AuditWriteResult
+            {
+                Logged = false,
+                Warning = "Database connection is not configured; query was not written to dbo.AiAssistantAudit."
+            };
         }
 
         try
@@ -94,29 +168,46 @@ public class AiAuditLogger : IAiAuditLogger
 
             command.Parameters.Add("@UserId", SqlDbType.NVarChar, 255).Value = userId ?? "Unknown";
             command.Parameters.Add("@AccessLevel", SqlDbType.NVarChar, 50).Value = accessLevel;
-            command.Parameters.Add("@Query", SqlDbType.NVarChar, -1).Value = query;
+            command.Parameters.Add("@Query", SqlDbType.NVarChar, -1).Value = safeQuery;
             command.Parameters.Add("@IsValid", SqlDbType.Bit).Value = isValid;
             command.Parameters.Add("@SecurityAlert", SqlDbType.Bit).Value = securityAlert;
             command.Parameters.Add("@RejectionReason", SqlDbType.NVarChar, 250).Value =
                 string.IsNullOrWhiteSpace(rejectionReason) ? DBNull.Value : rejectionReason;
 
             object? result = await command.ExecuteScalarAsync();
-            return result is int id ? id : null;
+            int? insertedId = result is int id ? id : null;
+            return new AuditWriteResult { AuditId = insertedId, Logged = insertedId.HasValue };
+        }
+        catch (SqlException ex) when (ex.Number == 208)
+        {
+            _logger.LogWarning("AI audit table dbo.AiAssistantAudit is missing. Run Database/InventorySalesDatabase/10_AiAssistant_Audit_Table.sql.");
+            return new AuditWriteResult
+            {
+                Logged = false,
+                TableMissing = true,
+                Warning = MissingTableInstruction
+            };
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Could not write AI query audit entry to SQL Server for {UserId}", userId);
-            return null;
+            return new AuditWriteResult
+            {
+                Logged = false,
+                Warning = "Audit entry could not be recorded right now."
+            };
         }
     }
 
-    public async Task LogResponseAsync(int? auditId, string userId, string query, string response, int tokenCount, bool success)
+    public async Task LogResponseAsync(int? auditId, string userId, string response, int tokenCount, bool success)
     {
         string? connectionString = GetFastConnectionString();
         if (connectionString == null || !auditId.HasValue)
         {
             return;
         }
+
+        string safeResponse = _securityPolicy.SanitizeForLogging(response);
 
         try
         {
@@ -132,7 +223,7 @@ public class AiAuditLogger : IAiAuditLogger
                 """;
 
             command.Parameters.Add("@Id", SqlDbType.Int).Value = auditId.Value;
-            command.Parameters.Add("@Response", SqlDbType.NVarChar, -1).Value = response ?? string.Empty;
+            command.Parameters.Add("@Response", SqlDbType.NVarChar, -1).Value = safeResponse;
             command.Parameters.Add("@TokenCount", SqlDbType.Int).Value = tokenCount;
             command.Parameters.Add("@Success", SqlDbType.Bit).Value = success;
 
@@ -144,17 +235,21 @@ public class AiAuditLogger : IAiAuditLogger
         }
     }
 
-    public async Task<List<AiAuditLog>> GetAuditLogsAsync(int days = 30, bool alertsOnly = false, int maxRows = 100)
+    public async Task<AuditQueryResult> GetAuditLogsAsync(int days = 30, bool alertsOnly = false, int maxRows = 100)
     {
-        var logs = new List<AiAuditLog>();
         string? connectionString = GetFastConnectionString();
         if (connectionString == null)
         {
-            return logs;
+            return new AuditQueryResult
+            {
+                TableMissing = true,
+                SetupMessage = "Database connection is not configured. Configure appsettings.Development.json and run Database/InventorySalesDatabase/10_AiAssistant_Audit_Table.sql."
+            };
         }
 
         int clampedDays = Math.Clamp(days, 1, 365);
         int clampedMax = Math.Clamp(maxRows, 1, 500);
+        var logs = new List<AiAuditLog>();
 
         try
         {
@@ -192,12 +287,26 @@ public class AiAuditLogger : IAiAuditLogger
                     CreatedAt = reader.GetDateTime(10)
                 });
             }
+
+            return new AuditQueryResult { TableMissing = false, Logs = logs };
+        }
+        catch (SqlException ex) when (ex.Number == 208)
+        {
+            _logger.LogWarning("AI audit endpoint called while dbo.AiAssistantAudit table is missing.");
+            return new AuditQueryResult
+            {
+                TableMissing = true,
+                SetupMessage = MissingTableInstruction
+            };
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to retrieve AI audit logs.");
+            return new AuditQueryResult
+            {
+                TableMissing = true,
+                SetupMessage = "Could not connect to SQL Server to read dbo.AiAssistantAudit."
+            };
         }
-
-        return logs;
     }
 }

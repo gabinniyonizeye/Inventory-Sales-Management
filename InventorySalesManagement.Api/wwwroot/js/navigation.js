@@ -27,6 +27,9 @@ async function updateNavigation(user) {
   clearInterval(navigationTimer);
   menu.hidden = !user;
   toggle.hidden = !user;
+  if (typeof window.syncAssistantWidget === "function") {
+    window.syncAssistantWidget(user);
+  }
   if (!user) return;
   document.getElementById("nav-user").textContent =
     user.fullName + " · " + user.role;

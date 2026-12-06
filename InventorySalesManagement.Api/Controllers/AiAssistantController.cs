@@ -7,11 +7,12 @@ using Microsoft.AspNetCore.Mvc;
 namespace InventorySalesManagement.Api.Controllers;
 
 /// <summary>
-/// Secure AI Assistant API supporting Guest, Sales Staff, and Administrator access levels
-/// via a 5-layer security pipeline (Authentication, Authorization, Role-Filtered Data, Prompt Safety, Audit).
+/// Secure AI Assistant API.
+/// Sign-in is required for all endpoints (matching the rest of the Inventory &amp; Sales API).
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class AiAssistantController : ControllerBase
 {
     private readonly IAiOrchestrator _aiOrchestrator;
@@ -35,14 +36,15 @@ public class AiAssistantController : ControllerBase
     }
 
     /// <summary>
-    /// Ask the AI assistant a question. Responses are filtered based on your role (Guest, Sales Staff, Administrator).
+    /// Ask the AI assistant a question (requires sign-in; responses are filtered by role).
     /// </summary>
-    [AllowAnonymous]
     [HttpPost("query")]
     [Produces("application/json")]
     [ProducesResponseType(typeof(AiAssistantResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(AiAssistantResponse), StatusCodes.Status429TooManyRequests)]
+    [ProducesResponseType(typeof(AiAssistantResponse), StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> Query([FromBody] AiAssistantRequest? request)
     {
         if (request == null || string.IsNullOrWhiteSpace(request.Question))
@@ -58,6 +60,11 @@ public class AiAssistantController : ControllerBase
         {
             string? clientIp = HttpContext.Connection.RemoteIpAddress?.ToString();
             AiAssistantResponse response = await _aiOrchestrator.ProcessQueryAsync(User, request, clientIp);
+
+            if (!_aiService.IsEnabled)
+            {
+                return StatusCode(StatusCodes.Status503ServiceUnavailable, response);
+            }
 
             if (response.RateLimited)
             {
@@ -78,49 +85,47 @@ public class AiAssistantController : ControllerBase
     }
 
     /// <summary>
-    /// Returns the current user's AI assistant access level, allowed capabilities, example queries, and restrictions.
+    /// Returns the signed-in user's role capabilities, quick questions, restrictions, and audit readiness.
     /// </summary>
-    [AllowAnonymous]
     [HttpGet("capabilities")]
     [Produces("application/json")]
-    public IActionResult Capabilities()
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> Capabilities()
     {
-        bool isAuthenticated = User?.Identity?.IsAuthenticated ?? false;
         AccessLevel accessLevel = _securityPolicy.DetermineAccessLevel(User);
         string displayRole = accessLevel switch
         {
             AccessLevel.Admin => "Administrator",
             AccessLevel.Staff => "Sales Staff",
-            _ => "Guest"
+            _ => "Authenticated"
         };
+
+        AuditSetupStatus auditStatus = await _auditLogger.CheckSetupAsync();
 
         var capabilities = new
         {
             accessLevel = accessLevel.ToString(),
             role = displayRole,
-            isAuthenticated,
+            isAuthenticated = true,
             provider = _aiService.ProviderName,
-            canQuery = true,
-            description = accessLevel switch
-            {
-                AccessLevel.Admin =>
-                    "Full access to inventory, sales, suppliers, and system health.",
-                AccessLevel.Staff =>
-                    "Check stock levels, suppliers, and your own sales.",
-                _ =>
-                    "Browse products & categories. Sign in for stock and sales."
-            },
-            exampleQueries = accessLevel switch
-            {
-                AccessLevel.Admin => new[]
+            enabled = _aiService.IsEnabled,
+            canQuery = _aiService.IsEnabled,
+            auditTableReady = auditStatus.IsReady,
+            auditStatusMessage = auditStatus.IsReady ? null : auditStatus.Message,
+            description = accessLevel == AccessLevel.Admin
+                ? "Ask about inventory, low-stock alerts, supplier names, sales, financial estimates, or system health."
+                : "Ask about product stock levels, near-expiry items, active supplier names, and your own sales.",
+            exampleQueries = accessLevel == AccessLevel.Admin
+                ? new[]
                 {
                     "Inventory & low-stock status",
-                    "This month's sales & finances",
-                    "List suppliers & contacts",
+                    "This month's financial estimate",
+                    "List suppliers",
                     "Batches expiring soon",
                     "System health"
-                },
-                AccessLevel.Staff => new[]
+                }
+                : new[]
                 {
                     "Current stock levels",
                     "Low-stock products",
@@ -128,37 +133,25 @@ public class AiAssistantController : ControllerBase
                     "Active suppliers",
                     "My recent sales"
                 },
-                _ => new[]
+            restrictions = accessLevel == AccessLevel.Admin
+                ? new[]
                 {
-                    "What products do you offer?",
-                    "Show product categories",
-                    "How can you help?"
+                    "Only minimal topic data needed for each question is sent to external AI.",
+                    "Passwords, keys, usernames, and supplier phone/email/address are never sent to Gemini."
                 }
-            },
-            restrictions = accessLevel switch
-            {
-                AccessLevel.Admin => new[]
+                : new[]
                 {
-                    "Passwords, keys, and owner personal info are never shared."
-                },
-                AccessLevel.Staff => new[]
-                {
-                    "Supplier contacts & financials are Admin-only.",
-                    "Shows your own sales only."
-                },
-                _ => new[]
-                {
-                    "Products & categories are public.",
-                    "Sign in for stock, suppliers, and sales."
+                    "Supplier contacts & financials are Administrator-only.",
+                    "Shows your own sales history only."
                 }
-            }
         };
 
         return Ok(capabilities);
     }
 
     /// <summary>
-    /// Administrator-only endpoint to inspect AI assistant audit logs and flagged security alerts.
+    /// Administrator-only endpoint to inspect redacted AI audit logs and flagged security alerts.
+    /// Returns 503 with setup instructions if dbo.AiAssistantAudit has not been created yet.
     /// </summary>
     [Authorize(Roles = "Administrator")]
     [HttpGet("audit")]
@@ -166,25 +159,44 @@ public class AiAssistantController : ControllerBase
     [ProducesResponseType(typeof(List<AiAuditLog>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> AuditLogs([FromQuery] int days = 30, [FromQuery] bool alertsOnly = false)
     {
-        List<AiAuditLog> logs = await _auditLogger.GetAuditLogsAsync(days, alertsOnly);
-        return Ok(logs);
+        AuditQueryResult result = await _auditLogger.GetAuditLogsAsync(days, alertsOnly);
+        if (result.TableMissing)
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+            {
+                auditTableReady = false,
+                message = result.SetupMessage,
+                scriptPath = "Database/InventorySalesDatabase/10_AiAssistant_Audit_Table.sql"
+            });
+        }
+
+        return Ok(result.Logs);
     }
 
     /// <summary>
-    /// Public health check endpoint for the AI assistant service.
+    /// Authenticated health check endpoint including AI provider state and audit table readiness.
     /// </summary>
-    [AllowAnonymous]
     [HttpGet("health")]
     [Produces("application/json")]
-    public IActionResult Health()
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> Health()
     {
+        AuditSetupStatus auditStatus = await _auditLogger.CheckSetupAsync();
+        string overallStatus = !_aiService.IsEnabled
+            ? "disabled"
+            : (auditStatus.IsReady ? "healthy" : "degraded");
+
         return Ok(new
         {
-            status = "healthy",
+            status = overallStatus,
             provider = _aiService.ProviderName,
             enabled = _aiService.IsEnabled,
+            auditTableReady = auditStatus.IsReady,
+            auditMessage = auditStatus.Message,
             timestamp = DateTime.UtcNow
         });
     }

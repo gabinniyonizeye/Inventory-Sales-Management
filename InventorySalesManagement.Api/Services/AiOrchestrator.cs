@@ -6,12 +6,12 @@ using Microsoft.Extensions.Options;
 namespace InventorySalesManagement.Api.Services;
 
 /// <summary>
-/// Orchestrates the 5-layer secure AI assistant workflow:
-/// 1. Authentication: identify user & access level (Guest / Staff / Admin)
-/// 2. Authorization & Rate Limiting: enforce Data Access Matrix, block secrets/injection
-/// 3. Data Filtering: fetch strictly role-filtered DB context
-/// 4. Prompt Safety & AI Generation + Output Sanitization
-/// 5. Audit Logging: record query, response, and any security alerts
+/// Orchestrates the secure AI assistant workflow for authenticated users:
+/// 1. Authentication & role classification (Sales Staff / Administrator)
+/// 2. Rate limiting & security validation (before DB or AI is touched)
+/// 3. Minimal, question-scoped, role-filtered context building
+/// 4. AI generation (Gemini / LocalFallback / Disabled) + output sanitization
+/// 5. Redacted audit logging with clear missing-table visibility
 /// </summary>
 public interface IAiOrchestrator
 {
@@ -51,7 +51,6 @@ public class AiOrchestrator : IAiOrchestrator
         AiAssistantRequest request,
         string? clientIp = null)
     {
-        // Layer 1: Authentication & role determination
         AccessLevel accessLevel = _securityPolicy.DetermineAccessLevel(user);
         int? authenticatedUserId = _securityPolicy.GetAuthenticatedUserId(user);
         string userIdentifier = _securityPolicy.GetUserIdentifier(user, clientIp);
@@ -65,55 +64,71 @@ public class AiOrchestrator : IAiOrchestrator
 
         try
         {
-            _logger.LogInformation("AI query from {UserId} ({AccessLevel})", userIdentifier, accessLevel);
+            _logger.LogInformation("AI query received from {UserId} ({AccessLevel})", userIdentifier, accessLevel);
 
-            // Rate limit check (per authenticated user or per guest IP)
+            if (!_aiService.IsEnabled)
+            {
+                response.Blocked = true;
+                response.Answer = "The AI assistant is currently disabled by administrator configuration.";
+                var disabledAudit = await _auditLogger.LogQueryAsync(
+                    userIdentifier, accessLevel.ToString(), request.Question,
+                    isValid: false, securityAlert: false, rejectionReason: "AssistantDisabled");
+                response.AuditLogged = disabledAudit.Logged;
+                response.AuditWarning = disabledAudit.Warning;
+                return response;
+            }
+
+            // Rate limiting
             int limit = _geminiSettings.RateLimitPerMinute > 0 ? _geminiSettings.RateLimitPerMinute : 20;
             if (!_rateLimitService.IsRequestAllowed(userIdentifier, limit))
             {
                 response.RateLimited = true;
                 response.Blocked = true;
                 response.Answer = "You have exceeded the rate limit for AI assistant requests. Please wait a minute and try again.";
-                await _auditLogger.LogQueryAsync(userIdentifier, accessLevel.ToString(), request.Question, isValid: false, securityAlert: true, rejectionReason: "RateLimitExceeded");
+                var rateAudit = await _auditLogger.LogQueryAsync(
+                    userIdentifier, accessLevel.ToString(), request.Question,
+                    isValid: false, securityAlert: true, rejectionReason: "RateLimitExceeded");
+                response.AuditLogged = rateAudit.Logged;
+                response.AuditWarning = rateAudit.Warning;
                 return response;
             }
 
             _rateLimitService.RecordRequest(userIdentifier);
 
-            // Layer 2: Authorization & security validation (before DB or AI is touched)
+            // Security validation (before DB or AI is touched)
             QueryValidationResult validation = _securityPolicy.ValidateUserQuery(request.Question, accessLevel);
             if (!validation.IsAllowed)
             {
                 response.Blocked = true;
                 response.SecurityAlert = validation.IsSecurityAlert;
                 response.Answer = validation.ErrorMessage;
-                await _auditLogger.LogQueryAsync(
-                    userIdentifier,
-                    accessLevel.ToString(),
-                    request.Question,
-                    isValid: false,
-                    securityAlert: validation.IsSecurityAlert,
-                    rejectionReason: validation.RejectionReason);
+                var deniedAudit = await _auditLogger.LogQueryAsync(
+                    userIdentifier, accessLevel.ToString(), request.Question,
+                    isValid: false, securityAlert: validation.IsSecurityAlert, rejectionReason: validation.RejectionReason);
+                response.AuditLogged = deniedAudit.Logged;
+                response.AuditWarning = deniedAudit.Warning;
                 return response;
             }
 
-            // Layer 3: Fetch role-filtered context and start audit logging in parallel
-            Task<int?> auditTask = _auditLogger.LogQueryAsync(
-                userIdentifier,
-                accessLevel.ToString(),
-                request.Question,
-                isValid: true,
-                securityAlert: false);
+            // Build minimal question-scoped context and log initial audit entry in parallel
+            Task<AuditWriteResult> auditTask = _auditLogger.LogQueryAsync(
+                userIdentifier, accessLevel.ToString(), request.Question,
+                isValid: true, securityAlert: false);
             Task<string> promptTask = _contextBuilder.BuildSystemPromptAsync(accessLevel);
-            Task<string> contextTask = _contextBuilder.BuildContextAsync(accessLevel, authenticatedUserId);
+            Task<(string Context, string[] SharedCategories)> contextTask =
+                _contextBuilder.BuildContextAsync(accessLevel, request.Question, authenticatedUserId);
 
             await Task.WhenAll(auditTask, promptTask, contextTask);
 
-            int? auditId = auditTask.Result;
-            string systemPrompt = promptTask.Result;
-            string context = contextTask.Result;
+            AuditWriteResult auditResult = auditTask.Result;
+            response.AuditLogged = auditResult.Logged;
+            response.AuditWarning = auditResult.Warning;
 
-            // Layer 4: Generate AI response & sanitize output for access level
+            string systemPrompt = promptTask.Result;
+            var (context, sharedCategories) = contextTask.Result;
+            response.SharedContextCategories = sharedCategories;
+
+            // Call AI service and sanitize response for access level
             var (aiResponse, tokenCount) = await _aiService.GenerateResponseAsync(
                 request.Question,
                 systemPrompt,
@@ -123,8 +138,7 @@ public class AiOrchestrator : IAiOrchestrator
             string sanitizedResponse = _securityPolicy.SanitizeResponseForAccessLevel(aiResponse, accessLevel);
             response.Answer = sanitizedResponse;
 
-            // Layer 5: Update audit record with final response
-            await _auditLogger.LogResponseAsync(auditId, userIdentifier, request.Question, sanitizedResponse, tokenCount, success: true);
+            await _auditLogger.LogResponseAsync(auditResult.AuditId, userIdentifier, sanitizedResponse, tokenCount, success: true);
 
             return response;
         }

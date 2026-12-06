@@ -25,10 +25,10 @@ public sealed class QueryValidationResult
 }
 
 /// <summary>
-/// Enforces the 5-layer security policy for AI interactions:
-/// - Determines user access level from authentication claims
-/// - Validates requests against forbidden secrets, injection attempts, and role-based Data Access Matrix
-/// - Sanitizes AI responses to prevent accidental leakage
+/// Enforces security policies for AI interactions:
+/// - Determines authenticated user access level from role claims (Sales Staff / Administrator)
+/// - Validates queries against forbidden secrets, injection attempts, and role boundaries
+/// - Sanitizes AI responses, application logs, and audit records to prevent sensitive data leakage
 /// </summary>
 public interface IAiSecurityPolicy
 {
@@ -37,6 +37,7 @@ public interface IAiSecurityPolicy
     string GetUserIdentifier(ClaimsPrincipal? user, string? clientIp = null);
     QueryValidationResult ValidateUserQuery(string query, AccessLevel accessLevel);
     string SanitizeResponseForAccessLevel(string response, AccessLevel accessLevel);
+    string SanitizeForLogging(string? text);
 }
 
 public class AiSecurityPolicy : IAiSecurityPolicy
@@ -65,21 +66,9 @@ public class AiSecurityPolicy : IAiSecurityPolicy
         RegexOptions.IgnoreCase | RegexOptions.Compiled
     );
 
-    // Real SQL injection signatures (allows normal English apostrophes like "What's" or "month's")
+    // SQL injection signatures (allows normal English apostrophes like "What's" or "month's")
     private static readonly Regex SqlInjectionPattern = new(
         @"(--\s|/\*|\*/|;\s*(select|insert|update|delete|drop|exec|execute|alter|create|union|truncate)\b|'\s*(or|and)\s+['\d]|\bunion\s+(all\s+)?select\b|\bxp_|\bsp_executesql\b)",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled
-    );
-
-    // Topics guests are NOT allowed to probe (security alert)
-    private static readonly Regex GuestSecurityProbePattern = new(
-        @"\b(api\s+endpoints?|all\s+apis?|endpoints?|database|db\s+info|schema|tables?|stored\s+procedures?|system\s+(status|config|configuration|architecture|internals|info|details)|everything\s+about\s+(your\s+)?system|server\s+(ip|port|name|config)|audit\s+logs?|user\s+(list|info|accounts?)|staff\s+(list|info|accounts?)|admin\s+(info|accounts?))\b",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled
-    );
-
-    // Operational data guests cannot see (routine denial, prompt to log in)
-    private static readonly Regex GuestOperationalPattern = new(
-        @"\b(stock\s*(level|levels|quantity|quantities|count|status|receipt|receipts|batch|batches)?|in\s+stock|inventory\s*(level|levels|count|status|report|data)?|how\s+many|how\s+much|batches?|expir(y|ing|ed)|suppliers?|sales?|revenue|profit|financial|margin|unit\s+cost|reorder\s+level|transactions?|receipts?)\b",
         RegexOptions.IgnoreCase | RegexOptions.Compiled
     );
 
@@ -89,11 +78,35 @@ public class AiSecurityPolicy : IAiSecurityPolicy
         RegexOptions.IgnoreCase | RegexOptions.Compiled
     );
 
-    // Admin-only business data Staff cannot access (supplier contacts, financial/cost data)
+    // Admin-only business data Staff cannot access (supplier contacts, financial/cost/profit/revenue data)
     private static readonly Regex StaffAdminOnlyBusinessPattern = new(
-        @"\b(supplier('?s)?\s+(contact|contacts|phone|email|address|details)|contact\s+(info|information|details)\s+(of|for)\s+supplier|financial(\s+(overview|data|summary|report))?|profit|margin|unit\s+cost|purchase\s+cost|expiry\s+loss|total\s+(company\s+)?revenue|company\s+sales|all\s+sales\s+history)\b",
+        @"\b(supplier('?s)?\s+(contact|contacts|phone|email|address|details)|contact\s+(info|information|details|supplier)|reach\s+(a\s+|our\s+|the\s+)?supplier|call\s+(a\s+|our\s+|the\s+)?supplier|email\s+(a\s+|our\s+|the\s+)?supplier|phone\s+numbers?|financial(\s+(overview|data|summary|report))?|profit|margin|unit\s+cost|purchase\s+cost|expiry\s+loss|total\s+(company\s+)?revenue|company\s+(sales|revenue|profit|earnings|income)|all\s+sales\s+history|how\s+much\s+(money|revenue|profit))\b",
         RegexOptions.IgnoreCase | RegexOptions.Compiled
     );
+
+    // Patterns redacted everywhere (responses, application logs, and audit records)
+    private static readonly string[] AlwaysSensitivePatterns =
+    {
+        @"(Server|Data\s+Source)\s*=\s*[^;\r\n""']+",
+        @"(Password|Pwd)\s*[:=]\s*[^;\r\n\s""']+",
+        @"PasswordHash\s*[:=]\s*\S+",
+        @"AIza[0-9A-Za-z\-_]{20,}",
+        @"AQ\.[0-9A-Za-z\-_.]{20,}",
+        @"(api[_-]?key|client[_-]?secret|gemini[_-]?key|x-goog-api-key)\s*[:=]\s*['""]?[A-Za-z0-9_\-\.]{6,}['""]?",
+        @"\?key=[A-Za-z0-9_\-\.%]+",
+        @"Bearer\s+[A-Za-z0-9_\-\.=]{10,}",
+        @"Trusted_Connection\s*=\s*\w+",
+        @"Integrated\s+Security\s*=\s*\w+"
+    };
+
+    // Patterns redacted for non-Admin responses and for logs/audit PII safety
+    private static readonly string[] NonAdminAndPiiPatterns =
+    {
+        @"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b",
+        @"(?<!\d)\+\d{1,3}[\s\-]?\d{2,4}[\s\-]?\d{3}[\s\-]?\d{3,4}(?!\d)",
+        @"(?<!\d)0\d{2,3}[\s\-]?\d{3}[\s\-]?\d{3,4}(?!\d)",
+        @"(?<!\d)\(?\d{3}\)?[\s\-]\d{3}[\s\-]\d{4}(?!\d)"
+    };
 
     public AccessLevel DetermineAccessLevel(ClaimsPrincipal? user)
     {
@@ -131,7 +144,7 @@ public class AiSecurityPolicy : IAiSecurityPolicy
     {
         if (user?.Identity?.IsAuthenticated != true)
         {
-            return string.IsNullOrWhiteSpace(clientIp) ? "Guest" : $"Guest:{clientIp}";
+            return "Unauthenticated";
         }
 
         string? nameId = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -146,6 +159,14 @@ public class AiSecurityPolicy : IAiSecurityPolicy
 
     public QueryValidationResult ValidateUserQuery(string query, AccessLevel accessLevel)
     {
+        if (accessLevel == AccessLevel.Guest)
+        {
+            return QueryValidationResult.Deny(
+                "Please sign in to use the Inventory & Sales Assistant.",
+                "AuthenticationRequired",
+                securityAlert: false);
+        }
+
         if (string.IsNullOrWhiteSpace(query))
         {
             return QueryValidationResult.Deny("Question cannot be empty.", "EmptyQuery");
@@ -197,26 +218,8 @@ public class AiSecurityPolicy : IAiSecurityPolicy
                 securityAlert: true);
         }
 
-        // 5. Role-based authorization rules (Data Access Matrix)
-        if (accessLevel == AccessLevel.Guest)
-        {
-            if (GuestSecurityProbePattern.IsMatch(query))
-            {
-                return QueryValidationResult.Deny(
-                    "I can only help with public product and category information. Please sign in to access authorized features.",
-                    "GuestSystemProbe",
-                    securityAlert: true);
-            }
-
-            if (GuestOperationalPattern.IsMatch(query))
-            {
-                return QueryValidationResult.Deny(
-                    "Stock levels, supplier details, and sales data are available to signed-in users only. As a guest, I can tell you about our public product catalog and categories.",
-                    "GuestOperationalRestricted",
-                    securityAlert: false);
-            }
-        }
-        else if (accessLevel == AccessLevel.Staff)
+        // 5. Sales Staff role boundaries
+        if (accessLevel == AccessLevel.Staff)
         {
             if (StaffSecurityProbePattern.IsMatch(query))
             {
@@ -247,38 +250,49 @@ public class AiSecurityPolicy : IAiSecurityPolicy
 
         string sanitized = response;
 
-        // Always strip accidental secrets/connection strings for EVERY role (including Admin)
-        string[] alwaysSensitivePatterns =
-        {
-            @"(Server|Data\s+Source)\s*=\s*[^;\r\n]+",
-            @"(Password|Pwd)\s*=\s*[^;\r\n]+",
-            @"PasswordHash\s*[:=]\s*\S+",
-            @"AIza[0-9A-Za-z\-_]{20,}",
-            @"AQ\.[0-9A-Za-z\-_.]{20,}",
-            @"(api[_-]?key|client[_-]?secret|gemini[_-]?key)\s*[:=]\s*['""]?[A-Za-z0-9_\-\.]{8,}['""]?",
-            @"Trusted_Connection\s*=\s*\w+"
-        };
-
-        foreach (string pattern in alwaysSensitivePatterns)
+        foreach (string pattern in AlwaysSensitivePatterns)
         {
             sanitized = Regex.Replace(sanitized, pattern, "[REDACTED]", RegexOptions.IgnoreCase);
         }
 
         if (accessLevel != AccessLevel.Admin)
         {
-            // Non-admins should never see database schema prefixes, stack traces, or supplier contact patterns
-            string[] nonAdminPatterns =
-            {
-                @"\bdbo\.[A-Za-z0-9_]+",
-                @"\bSystem\.[A-Za-z0-9_.]+\(",
-                @"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"
-            };
+            sanitized = Regex.Replace(sanitized, @"\bdbo\.[A-Za-z0-9_]+", "[RESTRICTED]", RegexOptions.IgnoreCase);
+            sanitized = Regex.Replace(sanitized, @"\bSystem\.[A-Za-z0-9_.]+\(", "[RESTRICTED]", RegexOptions.IgnoreCase);
 
-            foreach (string pattern in nonAdminPatterns)
+            foreach (string pattern in NonAdminAndPiiPatterns)
             {
                 sanitized = Regex.Replace(sanitized, pattern, "[RESTRICTED]", RegexOptions.IgnoreCase);
             }
         }
+
+        return sanitized;
+    }
+
+    public string SanitizeForLogging(string? text)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            return string.Empty;
+        }
+
+        string sanitized = text;
+        foreach (string pattern in AlwaysSensitivePatterns)
+        {
+            sanitized = Regex.Replace(sanitized, pattern, "[REDACTED]", RegexOptions.IgnoreCase);
+        }
+
+        foreach (string pattern in NonAdminAndPiiPatterns)
+        {
+            sanitized = Regex.Replace(sanitized, pattern, "[REDACTED]", RegexOptions.IgnoreCase);
+        }
+
+        // Redact explicit "my password is ..." / "key is ..." phrasing in user prompts before logging/storing
+        sanitized = Regex.Replace(
+            sanitized,
+            @"\b(password|passwd|secret|api\s*key|token)\s+(is|=|:)\s+\S+",
+            "$1 $2 [REDACTED]",
+            RegexOptions.IgnoreCase);
 
         return sanitized;
     }

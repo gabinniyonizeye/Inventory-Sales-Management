@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -95,10 +96,12 @@ internal sealed class GeminiUsageMetadata
 
 /// <summary>
 /// Gemini AI implementation using Google's Generative Language API.
+/// Authenticates via the x-goog-api-key HTTP header so the API key never appears in URLs or logs.
 /// </summary>
 public class GeminiAiService : IAiService
 {
     private readonly IHttpClientFactory _httpClientFactory;
+    private readonly IAiSecurityPolicy _securityPolicy;
     private readonly ILogger<GeminiAiService> _logger;
     private readonly GeminiSettings _settings;
     private const string GeminiApiUrl = "https://generativelanguage.googleapis.com/v1beta/models";
@@ -108,10 +111,12 @@ public class GeminiAiService : IAiService
 
     public GeminiAiService(
         IHttpClientFactory httpClientFactory,
+        IAiSecurityPolicy securityPolicy,
         IOptions<GeminiSettings> settings,
         ILogger<GeminiAiService> logger)
     {
         _httpClientFactory = httpClientFactory;
+        _securityPolicy = securityPolicy;
         _settings = settings.Value;
         _logger = logger;
     }
@@ -124,7 +129,7 @@ public class GeminiAiService : IAiService
     {
         if (!IsEnabled)
         {
-            return ("AI assistant is currently disabled.", 0);
+            return ("The AI assistant is currently disabled by administrator configuration.", 0);
         }
 
         if (string.IsNullOrWhiteSpace(_settings.ApiKey))
@@ -187,15 +192,18 @@ public class GeminiAiService : IAiService
             }
 
             HttpResponseMessage? response = null;
-            string? lastErrorContent = null;
-            System.Net.HttpStatusCode lastStatusCode = System.Net.HttpStatusCode.InternalServerError;
+            HttpStatusCode lastStatusCode = HttpStatusCode.InternalServerError;
 
             foreach (string model in modelsToTry)
             {
-                string url = $"{GeminiApiUrl}/{Uri.EscapeDataString(model)}:generateContent?key={Uri.EscapeDataString(_settings.ApiKey)}";
-                using var content = new StringContent(payloadJson, Encoding.UTF8, "application/json");
-                var attempt = await client.PostAsync(url, content);
+                string url = $"{GeminiApiUrl}/{Uri.EscapeDataString(model)}:generateContent";
+                using var httpRequest = new HttpRequestMessage(HttpMethod.Post, url)
+                {
+                    Content = new StringContent(payloadJson, Encoding.UTF8, "application/json")
+                };
+                httpRequest.Headers.Add("x-goog-api-key", _settings.ApiKey);
 
+                var attempt = await client.SendAsync(httpRequest);
                 if (attempt.IsSuccessStatusCode)
                 {
                     response = attempt;
@@ -203,13 +211,14 @@ public class GeminiAiService : IAiService
                 }
 
                 lastStatusCode = attempt.StatusCode;
-                lastErrorContent = await attempt.Content.ReadAsStringAsync();
-                _logger.LogWarning("Gemini API model {Model} returned {StatusCode}: {Content}", model, lastStatusCode, lastErrorContent);
+                string rawError = await attempt.Content.ReadAsStringAsync();
+                string safeError = _securityPolicy.SanitizeForLogging(rawError);
+                _logger.LogWarning("Gemini API model {Model} returned {StatusCode}: {Error}", model, (int)lastStatusCode, Truncate(safeError, 300));
                 attempt.Dispose();
 
-                bool shouldRetryFallback = lastStatusCode is System.Net.HttpStatusCode.ServiceUnavailable
-                    or System.Net.HttpStatusCode.TooManyRequests
-                    or System.Net.HttpStatusCode.NotFound;
+                bool shouldRetryFallback = lastStatusCode is HttpStatusCode.ServiceUnavailable
+                    or HttpStatusCode.TooManyRequests
+                    or HttpStatusCode.NotFound;
 
                 if (!shouldRetryFallback)
                 {
@@ -219,7 +228,7 @@ public class GeminiAiService : IAiService
 
             if (response == null)
             {
-                _logger.LogError("Gemini API error: {StatusCode} - {Content}", lastStatusCode, lastErrorContent);
+                _logger.LogError("Gemini API request failed with status {StatusCode}.", (int)lastStatusCode);
                 return ("The AI service returned an error. Please try again shortly.", 0);
             }
 
@@ -242,38 +251,40 @@ public class GeminiAiService : IAiService
                         .Where(t => !string.IsNullOrWhiteSpace(t)));
 
                 int tokenCount = geminiResponse.UsageMetadata?.TotalTokenCount ?? 0;
-
                 return (string.IsNullOrWhiteSpace(responseText) ? "No response generated." : responseText, tokenCount);
             }
         }
-        catch (TaskCanceledException ex)
+        catch (TaskCanceledException)
         {
-            _logger.LogError(ex, "Gemini API request timed out.");
+            _logger.LogError("Gemini API request timed out.");
             return ("The AI service took too long to respond. Please try again.", 0);
         }
-        catch (HttpRequestException ex)
+        catch (HttpRequestException)
         {
-            _logger.LogError(ex, "HTTP error calling Gemini API.");
+            _logger.LogError("Network error communicating with Gemini API.");
             return ("Network error communicating with the AI service.", 0);
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            _logger.LogError(ex, "Unexpected error in Gemini AI service.");
+            _logger.LogError("Unexpected error in Gemini AI service.");
             return ("An unexpected error occurred while generating the response.", 0);
         }
     }
+
+    private static string Truncate(string text, int maxLength)
+        => string.IsNullOrEmpty(text) || text.Length <= maxLength ? text : text[..maxLength];
 }
 
 /// <summary>
-/// Context-grounded fallback AI Service used when Gemini API key is not configured.
-/// Strictly answers using ONLY the role-filtered context passed from Layer 3 (never leaks cross-role data).
+/// Context-grounded fallback service used when Gemini is enabled but no API key is configured.
+/// Never logs raw user query text and strictly answers from the minimal role-filtered context.
 /// </summary>
 public class MockAiService : IAiService
 {
     private readonly ILogger<MockAiService> _logger;
 
     public bool IsEnabled => true;
-    public string ProviderName => "Mock";
+    public string ProviderName => "LocalFallback";
 
     public MockAiService(ILogger<MockAiService> logger)
     {
@@ -286,24 +297,18 @@ public class MockAiService : IAiService
         string context,
         string? conversationHistory = null)
     {
-        _logger.LogInformation("MockAiService responding using role-filtered context for query: {Query}", userQuery);
+        _logger.LogInformation("LocalFallback AI responding using minimal role-filtered context.");
 
         string q = userQuery.Trim();
         var sb = new StringBuilder();
 
-        if (q.Contains("help", StringComparison.OrdinalIgnoreCase) ||
-            q.Contains("what can you do", StringComparison.OrdinalIgnoreCase) ||
-            q.Contains("hello", StringComparison.OrdinalIgnoreCase) ||
-            q.Contains("hi", StringComparison.OrdinalIgnoreCase))
+        if (context.StartsWith("NO DATABASE DATA SHARED", StringComparison.OrdinalIgnoreCase))
         {
-            sb.AppendLine("Hello! I am the Inventory & Sales Management Assistant (running in local mode without a live Gemini API key).");
-            sb.AppendLine("Here is the authorized information currently available for your access level:");
-            sb.AppendLine();
-            sb.AppendLine(Truncate(context, 1400));
+            sb.AppendLine("Hi! I'm the Inventory & Sales Assistant (local mode — Gemini API key not set).");
+            sb.AppendLine("Ask me about your authorized topics such as stock levels, low-stock alerts, active supplier names, or sales.");
             return Task.FromResult((sb.ToString().Trim(), 0));
         }
 
-        // Return relevant lines from the already role-filtered context
         string[] lines = context.Split('\n', StringSplitOptions.RemoveEmptyEntries);
         string[] keywords = q.Split(new[] { ' ', '?', '.', ',', '!' }, StringSplitOptions.RemoveEmptyEntries)
             .Where(w => w.Length >= 3)
@@ -317,7 +322,7 @@ public class MockAiService : IAiService
 
         if (matchedLines.Count > 0)
         {
-            sb.AppendLine("Based on the authorized data available for your role:");
+            sb.AppendLine("Based on your authorized data:");
             foreach (string line in matchedLines)
             {
                 sb.AppendLine(line.TrimEnd());
@@ -325,23 +330,30 @@ public class MockAiService : IAiService
         }
         else
         {
-            sb.AppendLine("Here is the authorized summary available for your access level:");
-            sb.AppendLine(Truncate(context, 1400));
+            sb.AppendLine("Here is the authorized summary for your request:");
+            sb.AppendLine(context.Length > 1400 ? context[..1400] + "\n... (truncated)" : context);
         }
-
-        sb.AppendLine();
-        sb.Append("(Local fallback mode — set Gemini:ApiKey via user-secrets to enable full Gemini AI responses.)");
 
         return Task.FromResult((sb.ToString().Trim(), 0));
     }
+}
 
-    private static string Truncate(string text, int maxLength)
+/// <summary>
+/// Registered when Gemini:Enabled is explicitly set to false.
+/// </summary>
+public class DisabledAiService : IAiService
+{
+    public bool IsEnabled => false;
+    public string ProviderName => "Disabled";
+
+    public Task<(string response, int tokenCount)> GenerateResponseAsync(
+        string userQuery,
+        string systemPrompt,
+        string context,
+        string? conversationHistory = null)
     {
-        if (string.IsNullOrEmpty(text) || text.Length <= maxLength)
-        {
-            return text;
-        }
-
-        return text[..maxLength] + "\n... (truncated)";
+        return Task.FromResult((
+            "The AI assistant is currently disabled by administrator configuration.",
+            0));
     }
 }

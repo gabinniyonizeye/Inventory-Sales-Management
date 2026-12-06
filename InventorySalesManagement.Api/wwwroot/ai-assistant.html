@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Inventory &amp; Sales Assistant</title>
   <link rel="stylesheet" href="/lib/bootstrap/css/bootstrap.min.css">
-  <link rel="stylesheet" href="/css/site.css?v=5">
-  <script src="/js/ai-assistant.js?v=3" defer></script>
+  <link rel="stylesheet" href="/css/site.css?v=6">
+  <script src="/js/ai-assistant.js?v=4" defer></script>
 </head>
 <body>
   <nav class="navbar navbar-dark bg-dark">
@@ -14,7 +14,7 @@
       <a class="navbar-brand" href="/">Inventory &amp; Sales Assistant</a>
       <div class="d-flex align-items-center gap-2">
         <span id="role-badge" class="badge bg-secondary">Connecting...</span>
-        <a id="home-link" class="btn btn-outline-light btn-sm" href="/">Sign in</a>
+        <a id="home-link" class="btn btn-outline-light btn-sm" href="/">Back to Home</a>
       </div>
     </div>
   </nav>
@@ -22,7 +22,15 @@
   <main class="container py-4">
     <div id="status-banner" class="alert" role="alert" hidden></div>
 
-    <div class="row g-4">
+    <section id="signin-required" class="card shadow-sm mx-auto login-card text-center" hidden>
+      <div class="card-body p-4">
+        <h1 class="h4 mb-2">Sign in required</h1>
+        <p class="text-secondary mb-3">Please sign in with your Staff or Administrator account to use the Inventory &amp; Sales Assistant.</p>
+        <a href="/" class="btn btn-primary w-100">Go to Sign in</a>
+      </div>
+    </section>
+
+    <div id="assistant-workspace" class="row g-4" hidden>
       <aside class="col-lg-4">
         <section class="card shadow-sm mb-3">
           <div class="card-body">
