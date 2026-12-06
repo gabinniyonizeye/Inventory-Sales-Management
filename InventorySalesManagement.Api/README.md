@@ -1,29 +1,13 @@
 # Inventory and Sales Web API
 
-The Web API application provides sign-in, user management, products and categories, suppliers, stock receipts, sales, alerts, dashboards and reports. The separate Razor Pages project remains in `../InventorySalesManagement`.
+The ASP.NET Core Web API provides the endpoints used by the inventory and sales interface in `wwwroot`. The browser uses HTML, JavaScript and Bootstrap; controllers validate requests and access SQL Server using stored procedures and parameterized queries.
 
-## Set up on your computer
+For features, prerequisites, complete database setup, local configuration and development credentials, see the [repository README](../README.md) and [database setup](../Database/InventorySalesDatabase/README.md).
 
-1. Install the .NET 10 SDK, Visual Studio's ASP.NET workload, SQL Server and SSMS.
-2. Use the scripts in `../Database/InventorySalesDatabase` in the order in its README to create your local database. Existing databases must run `10_AiAssistant_Audit_Table.sql` (AI audit logging) and `12_SupplierSaveOutput.sql`. Pulling code does not run SQL scripts. See `AI_CONFIGURATION.md` for optional Gemini API key configuration and AI data-sharing details.
-3. Copy `appsettings.Development.example.json` to `appsettings.Development.json`. Replace `YOUR_SQL_SERVER` with your own SQL Server instance. This local file is ignored by Git; never commit real passwords or connection secrets.
-4. Open `InventorySalesManagement.Api.slnx` in Visual Studio and run the HTTPS profile. Open the displayed address for the interface and add `/swagger` for Swagger.
-5. Development accounts are `admin` / `AdminTest!2026` and `sales` / `StaffTest!2026`. These are shared examples for testing only, not real business passwords.
+Open `InventorySalesManagement.Api.slnx` in Visual Studio and run the HTTPS profile. The base address opens the application; append `/swagger` to explore API endpoints in Development. Sign in to the application first when testing protected endpoints in the same browser session.
 
-## First example
+For the assistant audit table, run `10_AiAssistant_Audit_Table.sql` as described in the database setup guide. See [AI configuration](AI_CONFIGURATION.md) for the optional external provider and data-sharing details.
 
-For a development example, sign in and use Swagger to request `GET /api/example/database`. `ExampleController` uses `Data/Database.cs` to open the connection and returns the database name as JSON. `GET /api/example/admin` demonstrates a server-side administrator role check. Swagger uses the same browser session after login.
+The assistant requires sign-in. With `Gemini:Enabled` set to `true` and no API key, it uses a local fallback; setting it to `false` disables the assistant. An optional Gemini key belongs in local configuration or an environment variable, not in Git. When Gemini is active, the current question and selected role-filtered business context are sent to Google. Do not enter sensitive information in questions. Audit records use pattern-based redaction, which cannot guarantee removal of all sensitive content.
 
-## Team agreements
-
-- Follow the database table names and relationships in the SQL scripts. Agree on endpoint names and request/response fields with the feature owners before building dependent screens; do not assume proposed names are already implemented.
-- Both roles can view products and stock. Administrators manage products, categories, suppliers and incoming stock. Sales are available to both roles. Financial information is administrator-only.
-- Near-expiry means within seven days; expired stock is not eligible for sale. Confirm transaction and batch allocation behavior in the shared SQL procedures.
-- Work on a feature branch. Include your interface, API, relevant SQL, validation and testing together. Describe SQL setup and tests in the pull request. Do not modify the completed Razor project for this assignment.
-- The leader will review each submission and track missing requirements or unverified tests as follow-up work.
-
-## Using the application
-
-Administrators manage users, products, suppliers and stock receipts. Both roles can view stock, record sales and open reports. The dashboard refreshes alerts while it is open; near-expiry means seven days. Financial estimates are administrator-only and exclude expenses that the system does not record.
-
-The six large root-level completion and reference documents are historical submission notes; their statements about branches, endpoints and completion may be outdated. This README and the database setup README describe the current project.
+The administrator manages users, products, categories, suppliers and incoming stock. Both roles can view stock, record sales and review reports. The dashboard uses a seven-day near-expiry warning. Financial estimates are available to administrators and exclude costs the system does not record.
