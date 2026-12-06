@@ -2,13 +2,71 @@ using System.Data;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Data.SqlClient;
+using InventorySalesManagement.Api.Security;
+using InventorySalesManagement.Api.Services;
 
-var builder = WebApplication.CreateBuilder(args);
+static string ResolveContentRoot()
+{
+    string cwd = Directory.GetCurrentDirectory();
+    if (Directory.Exists(Path.Combine(cwd, "wwwroot")))
+        return cwd;
+
+    string nestedApiDir = Path.Combine(cwd, "InventorySalesManagement.Api");
+    if (Directory.Exists(Path.Combine(nestedApiDir, "wwwroot")))
+        return nestedApiDir;
+
+    DirectoryInfo? dir = new DirectoryInfo(AppContext.BaseDirectory);
+    while (dir != null)
+    {
+        if (Directory.Exists(Path.Combine(dir.FullName, "wwwroot")))
+            return dir.FullName;
+        dir = dir.Parent;
+    }
+
+    return cwd;
+}
+
+string contentRoot = ResolveContentRoot();
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    ContentRootPath = contentRoot,
+    WebRootPath = Path.Combine(contentRoot, "wwwroot")
+});
+
+// Load local appsettings.Development.json even when launched directly via the .exe (e.g. VS Folder View)
+builder.Configuration.AddJsonFile(
+    Path.Combine(contentRoot, "appsettings.Development.json"),
+    optional: true,
+    reloadOnChange: true);
 
 // Controllers handle API requests. Swagger helps us test them.
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+
+// Configure Gemini AI Settings from appsettings.json
+builder.Services.Configure<GeminiSettings>(builder.Configuration.GetSection("Gemini"));
+
+// Add AI Assistant services
+builder.Services.AddHttpClient(); // For Gemini API calls
+builder.Services.AddScoped<IAiSecurityPolicy, AiSecurityPolicy>();
+builder.Services.AddScoped<IAiContextBuilder, AiContextBuilder>();
+builder.Services.AddScoped<IAiAuditLogger, AiAuditLogger>();
+builder.Services.AddSingleton<IRateLimitService, RateLimitService>();
+
+// Register AI service - use Gemini if configured and enabled, otherwise use context-grounded Mock
+var geminiSettings = builder.Configuration.GetSection("Gemini").Get<GeminiSettings>();
+if (geminiSettings?.Enabled == true && !string.IsNullOrWhiteSpace(geminiSettings.ApiKey))
+{
+    builder.Services.AddScoped<IAiService, GeminiAiService>();
+}
+else
+{
+    builder.Services.AddScoped<IAiService, MockAiService>();
+}
+
+builder.Services.AddScoped<IAiOrchestrator, AiOrchestrator>();
 
 // A cookie remembers a signed-in user between requests.
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -64,7 +122,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 builder.Services.AddAuthorization();
 
 var app = builder.Build();
-if (app.Environment.IsDevelopment())
+bool hasLocalDevConfig = File.Exists(Path.Combine(contentRoot, "appsettings.Development.json"));
+if (app.Environment.IsDevelopment() || hasLocalDevConfig)
 {
     app.UseSwagger();
     app.UseSwaggerUI();

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inventory &amp; Sales Assistant</title>
+  <link rel="stylesheet" href="/lib/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/css/site.css?v=5">
+  <script src="/js/ai-assistant.js?v=3" defer></script>
+</head>
+<body>
+  <nav class="navbar navbar-dark bg-dark">
+    <div class="container">
+      <a class="navbar-brand" href="/">Inventory &amp; Sales Assistant</a>
+      <div class="d-flex align-items-center gap-2">
+        <span id="role-badge" class="badge bg-secondary">Connecting...</span>
+        <a id="home-link" class="btn btn-outline-light btn-sm" href="/">Sign in</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container py-4">
+    <div id="status-banner" class="alert" role="alert" hidden></div>
+
+    <div class="row g-4">
+      <aside class="col-lg-4">
+        <section class="card shadow-sm mb-3">
+          <div class="card-body">
+            <h1 class="h5 mb-2">How I Can Help</h1>
+            <p id="role-description" class="text-secondary small mb-3">Getting ready to assist you...</p>
+
+            <h2 class="h6">Quick Questions</h2>
+            <div id="example-queries" class="d-grid gap-2 mb-3"></div>
+
+            <h2 class="h6">Good to Know</h2>
+            <ul id="restrictions-list" class="small text-secondary ps-3 mb-0"></ul>
+          </div>
+        </section>
+
+        <section id="audit-panel" class="card shadow-sm" hidden>
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h2 class="h6 mb-0">Security Audit Log</h2>
+              <button id="refresh-audit" type="button" class="btn btn-outline-primary btn-sm">Refresh</button>
+            </div>
+            <div class="form-check form-switch mb-2">
+              <input class="form-check-input" type="checkbox" id="alerts-only">
+              <label class="form-check-label small" for="alerts-only">Show security alerts only</label>
+            </div>
+            <div id="audit-list" class="audit-list small"></div>
+          </div>
+        </section>
+      </aside>
+
+      <section class="col-lg-8">
+        <div class="card shadow-sm">
+          <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <div>
+              <div class="d-flex align-items-center gap-2">
+                <span class="status-dot" aria-hidden="true"></span>
+                <h2 class="h5 mb-0">Inventory &amp; Sales Assistant</h2>
+              </div>
+              <span class="text-secondary small">Fast answers on products, stock, and sales.</span>
+            </div>
+            <button id="clear-chat" type="button" class="btn btn-outline-secondary btn-sm">New chat</button>
+          </div>
+
+          <div id="chat-messages" class="card-body chat-messages" aria-live="polite"></div>
+
+          <div class="card-footer bg-white">
+            <form id="chat-form" class="d-flex gap-2">
+              <input
+                id="question-input"
+                type="text"
+                class="form-control"
+                maxlength="2000"
+                placeholder="Type your question here..."
+                autocomplete="off"
+                required>
+              <button id="send-button" type="submit" class="btn btn-primary px-4">Send</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
