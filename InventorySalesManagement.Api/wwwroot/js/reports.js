@@ -50,13 +50,39 @@ function error(e) {
   box.textContent = e.message;
   box.hidden = false;
 }
+const exportButton = document.getElementById("export-pdf");
+let reportReady = false;
+let reportRequest = 0;
+
+// Use local calendar dates so the chosen day does not shift with UTC time.
+function dateText(date) {
+  return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
+}
+function setPeriod(period) {
+  const end = new Date();
+  const start = new Date(end.getFullYear(), end.getMonth(), end.getDate());
+  if (period === "weekly") start.setDate(start.getDate() - 6);
+  if (period === "monthly") start.setDate(1);
+  document.getElementById("from").value = dateText(start);
+  document.getElementById("to").value = dateText(end);
+}
+function invalidateReport() {
+  reportReady = false;
+  exportButton.disabled = true;
+  reportRequest++;
+}
 async function sales() {
   const from = document.getElementById("from").value,
     to = document.getElementById("to").value;
+  invalidateReport();
+  const requestId = reportRequest;
+  if (!from || !to || from > to) throw new Error("Choose a valid start and end date.");
   const q = new URLSearchParams();
   if (from) q.set("from", from);
   if (to) q.set("to", to);
   const data = await get("overview/sales-report?" + q);
+  // Ignore a late response if another period was chosen while it was loading.
+  if (requestId !== reportRequest) return;
   table(
     "days",
     ["Date", "Sales", "Total"],
@@ -71,7 +97,29 @@ async function sales() {
     ["Product", "Quantity", "Revenue"],
     data.products.map((x) => [x.ProductName, x.QuantitySold, x.Revenue]),
   );
+  let total = 0;
+  let count = 0;
+  for (const row of data.days) {
+    total += Number(row.TotalAmount);
+    count += Number(row.SalesCount);
+  }
+  document.getElementById("report-period").textContent = "Period: " + from + " to " + to;
+  document.getElementById("report-total").textContent = "Sales: " + count + " transaction(s) · Total: " + total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  reportReady = true;
+  exportButton.disabled = false;
 }
+for (const button of document.querySelectorAll("[data-period]")) {
+  button.addEventListener("click", async function () {
+    setPeriod(button.dataset.period);
+    try { await sales(); document.getElementById("message").hidden = true; }
+    catch (ex) { error(ex); }
+  });
+}
+document.getElementById("from").addEventListener("input", invalidateReport);
+document.getElementById("to").addEventListener("input", invalidateReport);
+exportButton.addEventListener("click", function () {
+  if (reportReady) window.print();
+});
 document.getElementById("dates").addEventListener("submit", async function (e) {
   e.preventDefault();
   try {
@@ -83,6 +131,7 @@ document.getElementById("dates").addEventListener("submit", async function (e) {
 });
 async function start() {
   try {
+    setPeriod("daily");
     const data = await get("overview/dashboard");
     const rows = [];
     for (const x of data.low)

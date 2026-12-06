@@ -5,11 +5,11 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Alerts and reports</title>
     <link rel="stylesheet" href="/lib/bootstrap/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="/css/site.css?v=5" />
+    <link rel="stylesheet" href="/css/site.css?v=6" />
     <script src="/lib/bootstrap/js/bootstrap.bundle.min.js" defer></script>
-    <script src="/js/navigation.js?v=2" defer></script>
+    <script src="/js/navigation.js?v=3" defer></script>
 
-    <script src="/js/reports.js?v=2" defer></script>
+    <script src="/js/reports.js?v=3" defer></script>
     <script src="/js/assistant-widget.js?v=1" defer></script>
   </head>
   <body>
@@ -22,13 +22,21 @@
         <p class="text-secondary">Near expiry means within seven days.</p>
         <div id="alerts"></div>
       </section>
-      <section class="card card-body my-3">
+      <section class="card card-body my-3" id="sales-report-section">
         <h2 id="sales-report" class="h5">Sales report</h2>
+        <div class="report-actions d-flex flex-wrap gap-2 mb-3">
+          <button type="button" class="btn btn-outline-primary btn-sm" data-period="daily">Today</button>
+          <button type="button" class="btn btn-outline-primary btn-sm" data-period="weekly">Last 7 days</button>
+          <button type="button" class="btn btn-outline-primary btn-sm" data-period="monthly">This month</button>
+        </div>
         <form id="dates" class="d-flex flex-wrap gap-2 mb-3">
-          <label>From <input type="date" id="from" class="form-control" /></label
-          ><label>To <input type="date" id="to" class="form-control" /></label
-          ><button class="btn btn-primary align-self-end">Show</button>
+          <label>From <input type="date" id="from" class="form-control" required /></label>
+          <label>To <input type="date" id="to" class="form-control" required /></label>
+          <button class="btn btn-primary align-self-end">Show report</button>
+          <button type="button" id="export-pdf" class="btn btn-outline-primary align-self-end" disabled>Export to PDF</button>
         </form>
+        <p class="report-hint text-secondary small">Choose a period, then use Export to PDF and select “Save as PDF” in the print window.</p>
+        <div class="report-summary"><p id="report-period" class="mb-1"></p><p id="report-total" class="fw-semibold"></p></div>
         <h3 class="h6">Daily sales</h3>
         <div id="days"></div>
         <h3 class="h6 mt-3">Products sold</h3>

@@ -504,3 +504,13 @@ body {
   display: flex;
   gap: 0.45rem;
 }
+
+@media print {
+  body { background: #fff; color: #000; }
+  #site-header, #assistant-fab, #assistant-panel, main > h1, #message, #alerts-section, #inventory-report,
+  main > section:not(#sales-report-section), .report-actions, #dates, .report-hint { display: none !important; }
+  #sales-report-section { display: block !important; border: 0; box-shadow: none; margin: 0 !important; padding: 0 !important; }
+  .table-responsive { overflow: visible !important; }
+  table { width: 100%; }
+  tr { break-inside: avoid; }
+}
