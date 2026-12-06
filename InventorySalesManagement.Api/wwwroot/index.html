@@ -1,57 +1,169 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Inventory and Sales</title>
-  <link rel="stylesheet" href="/lib/bootstrap/css/bootstrap.min.css">
-  <link rel="stylesheet" href="/css/site.css">
-  <script src="/js/app.js" defer></script>
-  <script src="/js/overview.js" defer></script>
-</head>
-<body>
-  <nav class="navbar navbar-dark bg-dark">
-    <div class="container">
-      <span class="navbar-brand">Inventory and Sales</span>
-      <div id="account" class="text-white" hidden>
-        <span id="user-name" class="me-3"></span>
-        <button id="logout" class="btn btn-outline-light btn-sm">Sign out</button>
-      </div>
-    </div>
-  </nav>
-
-  <main class="container py-5">
-    <div id="message" class="alert" role="alert" hidden></div>
-    <section id="login-section" class="card shadow-sm mx-auto login-card">
-      <div class="card-body p-4">
-        <h1 class="h3 mb-3">Sign in</h1>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Inventory and Sales</title>
+    <link rel="stylesheet" href="/lib/bootstrap/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="/css/site.css?v=2" />
+    <script src="/lib/bootstrap/js/bootstrap.bundle.min.js" defer></script>
+    <script src="/js/navigation.js?v=2" defer></script>
+    <script src="/js/app.js?v=2" defer></script>
+    <script src="/js/overview.js?v=2" defer></script>
+  </head>
+  <body>
+    <header id="site-header"></header>
+    <main class="container-fluid px-lg-4 py-4 py-lg-5">
+      <div id="message" class="alert" role="alert" hidden></div>
+      <section id="login-section" class="login-card mx-auto" hidden>
+        <div class="brand-mark">IS</div>
+        <p class="eyebrow mt-4">Inventory &amp; Sales</p>
+        <h1 class="h3">Welcome back</h1>
+        <p class="text-secondary">Sign in to manage your business.</p>
         <form id="login-form">
-          <label class="form-label" for="username">Username</label>
-          <input class="form-control mb-3" id="username" autocomplete="username" required>
-          <label class="form-label" for="password">Password</label>
-          <input class="form-control mb-4" id="password" type="password" autocomplete="current-password" required>
-          <button class="btn btn-primary w-100" type="submit">Sign in</button>
+          <label class="form-label" for="username">Username</label
+          ><input class="form-control mb-3" id="username" autocomplete="username" required /><label class="form-label" for="password">Password</label
+          ><input class="form-control mb-4" id="password" type="password" autocomplete="current-password" required /><button class="btn btn-primary w-100" type="submit">Sign in</button>
         </form>
-      </div>
-    </section>
-
-    <section id="workspace" hidden>
-      <h1 id="dashboard-title" class="h3">Business overview</h1>
-      <p class="text-secondary">A quick view of sales and stock.</p>
-      <div id="dashboard-message" class="alert alert-warning" hidden></div>
-      <div class="row g-3 mb-3"><div class="col-md-3"><div class="card card-body">Today's sales <strong id="today-sales">—</strong></div></div><div class="col-md-3"><div class="card card-body">Transactions <strong id="today-count">—</strong></div></div><div class="col-md-3"><div class="card card-body">Low stock <strong id="low-count">—</strong></div></div><div class="col-md-3"><div class="card card-body">Expiry alerts <strong id="expiry-count">—</strong></div></div></div>
-      <section id="financial" class="card card-body mb-3" hidden><h2 class="h5">This month's estimated result</h2><div id="financial-details"></div><small class="text-secondary">Sales less recorded purchase cost of stock sold and remaining stock expired this month. This is not net profit: rent, wages, taxes and other expenses are not included.</small></section>
-      <section class="card card-body mb-3"><h2 class="h5">Recent sales activity</h2><p class="text-secondary">Up to seven recent days with sales, within the last 30 days.</p><div id="sales-chart" aria-label="Recent daily sales"></div></section>
-      <div class="row g-3">
-        <div class="col-md-6"><div class="card h-100"><div class="card-body"><h2 class="h5">Products and categories</h2><p class="text-secondary">View products and available stock.</p><a href="/products.html" class="btn btn-primary btn-sm">Open products</a></div></div></div>
-        <div class="col-md-6"><div class="card h-100"><div class="card-body"><h2 class="h5">Suppliers and stock</h2><p class="text-secondary">Review stock and deliveries.</p><a href="/stock.html" class="btn btn-primary btn-sm">Open stock</a></div></div></div>
-        <div class="col-md-6"><div class="card h-100"><div class="card-body"><h2 class="h5">Sales</h2><p class="text-secondary">Record sales and review sales history.</p><a href="/sales.html" class="btn btn-primary btn-sm">New sale</a> <a href="/sales-history.html" class="btn btn-outline-primary btn-sm">Sales history</a></div></div></div>
-        <div class="col-md-6"><div class="card h-100"><div class="card-body"><h2 class="h5">Alerts and reports <span id="alert-badge" class="badge text-bg-danger">0</span></h2><p class="text-secondary">Low stock, expiry and business reports.</p><a href="/reports.html" class="btn btn-primary btn-sm">Open reports</a></div></div></div>
-      </div>
-      <div class="mt-4">
-        <a href="/users.html" id="users-link" class="btn btn-outline-primary" hidden>Manage users</a>
-      </div>
-    </section>
-  </main>
-</body>
+      </section>
+      <section id="workspace" hidden>
+        <div
+          class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4"
+        >
+          <div>
+            <p class="eyebrow mb-2">Inventory &amp; Sales</p>
+            <h1 id="dashboard-title" class="page-title">Business overview</h1>
+            <p id="dashboard-subtitle" class="text-secondary mb-0">
+              See sales and stock that need your attention.
+            </p>
+          </div>
+          <a class="btn btn-primary" href="/sales.html?v=2">+ New sale</a>
+        </div>
+        <div id="dashboard-message" class="alert alert-warning" hidden></div>
+        <div class="row g-3 mb-4">
+          <div class="col-6 col-xl-3">
+            <div class="metric">
+              <span>Today’s sales</span><strong id="today-sales">—</strong
+              ><small id="today-count">—</small>
+            </div>
+          </div>
+          <div class="col-6 col-xl-3">
+            <div class="metric">
+              <span>Last 7 days</span><strong id="week-sales">—</strong
+              ><small id="week-trend">—</small>
+            </div>
+          </div>
+          <div class="col-6 col-xl-3">
+            <div class="metric">
+              <span>Low-stock products</span><strong id="low-count">—</strong
+              ><small>At or below reorder level</small>
+            </div>
+          </div>
+          <div class="col-6 col-xl-3">
+            <div class="metric">
+              <span>Expiry alerts</span><strong id="expiry-count">—</strong
+              ><small>Within 7 days or expired</small>
+            </div>
+          </div>
+        </div>
+        <section id="financial" class="panel mb-4" hidden>
+          <div class="d-flex justify-content-between flex-wrap gap-2">
+            <div>
+              <h2 class="section-title">Profit and stock loss estimate</h2>
+              <p id="financial-period" class="text-secondary small"></p>
+            </div>
+            <span class="status-pill align-self-start">Estimate</span>
+          </div>
+          <div class="row g-3">
+            <div class="col-6 col-xl-3">
+              <div class="metric">
+                <span>Sales revenue</span
+                ><strong id="financial-revenue">—</strong>
+              </div>
+            </div>
+            <div class="col-6 col-xl-3">
+              <div class="metric">
+                <span>Cost of stock sold</span
+                ><strong id="financial-cost">—</strong>
+              </div>
+            </div>
+            <div class="col-6 col-xl-3">
+              <div class="metric">
+                <span>Estimated expiry loss</span
+                ><strong id="financial-expired">—</strong>
+              </div>
+            </div>
+            <div class="col-6 col-xl-3">
+              <div class="metric">
+                <span>After stock and expiry</span
+                ><strong id="financial-result">—</strong
+                ><small id="financial-status"></small>
+              </div>
+            </div>
+          </div>
+          <p id="financial-missing" class="text-danger small mt-3 mb-0" hidden>
+            Some sales have missing batch cost records.
+          </p>
+          <p class="financial-note mt-3 mb-0">
+            Estimate, not net profit. Rent, wages, taxes and other expenses are
+            not included. Expiry loss uses remaining stock on batches that
+            expired this month.
+          </p>
+        </section>
+        <div class="row g-4">
+          <div class="col-lg-8">
+            <section class="panel h-100">
+              <h2 class="section-title">Sales activity</h2>
+              <p class="small text-secondary">
+                Daily sales value over the last seven days
+              </p>
+              <div
+                id="sales-chart"
+                aria-label="Daily sales for the last seven days"
+              ></div>
+            </section>
+          </div>
+          <div class="col-lg-4">
+            <section class="panel h-100">
+              <h2 class="section-title">Quick access</h2>
+              <div class="quick-links">
+                <a href="/sales.html?v=2">Record a sale <span>→</span></a
+                ><a href="/sales-history.html?v=2">Sales history <span>→</span></a
+                ><a href="/stock.html?v=2#batches-section"
+                  >Stock batches <span>→</span></a
+                ><a class="admin-quick" href="/stock.html?v=2#receive-section"
+                  >Receive stock <span>→</span></a
+                ><a class="admin-quick" href="/products.html?v=2"
+                  >Manage products <span>→</span></a
+                >
+              </div>
+            </section>
+          </div>
+          <div class="col-lg-8">
+            <section class="panel h-100">
+              <div class="d-flex justify-content-between">
+                <h2 class="section-title">Needs attention</h2>
+                <a href="/reports.html?v=2#alerts-section">All alerts →</a>
+              </div>
+              <ul id="attention-list" class="list-group list-group-flush"></ul>
+              <p id="no-alerts" class="text-secondary mb-0" hidden>
+                No stock or expiry alerts right now.
+              </p>
+            </section>
+          </div>
+          <div class="col-lg-4">
+            <section class="panel h-100">
+              <h2 class="section-title">Stock at a glance</h2>
+              <p id="inventory-count">Loading stock…</p>
+              <a
+                class="btn btn-outline-primary"
+                href="/reports.html?v=2#inventory-report"
+                >View inventory report</a
+              >
+            </section>
+          </div>
+        </div>
+      </section>
+    </main>
+  </body>
 </html>
