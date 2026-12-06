@@ -16,6 +16,9 @@ public class AiAssistantResponse
     public bool Blocked { get; set; }
     public bool RateLimited { get; set; }
     public bool SecurityAlert { get; set; }
+    public bool AuditLogged { get; set; }
+    public string? AuditWarning { get; set; }
+    public string[] SharedContextCategories { get; set; } = Array.Empty<string>();
     public string Provider { get; set; } = string.Empty;
     public DateTime ProcessedAt { get; set; } = DateTime.UtcNow;
 }
