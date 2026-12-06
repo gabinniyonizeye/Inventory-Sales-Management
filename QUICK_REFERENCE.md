@@ -1,3 +1,5 @@
+> Historical submission notes: this document describes an earlier branch and may be outdated. For current setup and features, use `InventorySalesManagement.Api/README.md` and `Database/InventorySalesDatabase/README.md`.
+
 # 🚀 Suppliers & Stock Receiving Web API - IMPLEMENTATION SUMMARY
 
 ## ✅ COMPLETE STATUS

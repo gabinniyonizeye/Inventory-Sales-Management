@@ -1,6 +1,6 @@
-# Group Web API foundation
+# Inventory and Sales Web API
 
-This is the shared starting point for the team's Web API. The completed Razor Pages project remains in `../InventorySalesManagement`. Feature screens and APIs for products, suppliers, stock, sales, dashboards and reports are for the assigned members to build.
+The Web API application provides sign-in, user management, products and categories, suppliers, stock receipts, sales, alerts, dashboards and reports. The separate Razor Pages project remains in `../InventorySalesManagement`.
 
 ## Set up on your computer
 
@@ -12,7 +12,7 @@ This is the shared starting point for the team's Web API. The completed Razor Pa
 
 ## First example
 
-Sign in and select **Check database connection**. The button in `wwwroot/js/app.js` requests `GET /api/example/database`. `ExampleController` uses `Data/Database.cs` to open the connection and returns the database name as JSON. `GET /api/example/admin` demonstrates a server-side administrator role check. Swagger uses the same browser session after login.
+For a development example, sign in and use Swagger to request `GET /api/example/database`. `ExampleController` uses `Data/Database.cs` to open the connection and returns the database name as JSON. `GET /api/example/admin` demonstrates a server-side administrator role check. Swagger uses the same browser session after login.
 
 ## Team agreements
 
@@ -21,3 +21,9 @@ Sign in and select **Check database connection**. The button in `wwwroot/js/app.
 - Near-expiry means within seven days; expired stock is not eligible for sale. Confirm transaction and batch allocation behavior in the shared SQL procedures.
 - Work on a feature branch. Include your interface, API, relevant SQL, validation and testing together. Describe SQL setup and tests in the pull request. Do not modify the completed Razor project for this assignment.
 - The leader will review each submission and track missing requirements or unverified tests as follow-up work.
+
+## Using the application
+
+Administrators manage users, products, suppliers and stock receipts. Both roles can view stock, record sales and open reports. The dashboard refreshes alerts while it is open; near-expiry means seven days. Financial estimates are administrator-only and exclude expenses that the system does not record.
+
+The six large root-level completion and reference documents are historical submission notes; their statements about branches, endpoints and completion may be outdated. This README and the database setup README describe the current project.

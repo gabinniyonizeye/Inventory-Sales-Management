@@ -3,7 +3,7 @@
 This repository contains two separate projects:
 
 - `InventorySalesManagement/`: the completed Razor Pages application.
-- `InventorySalesManagement.Api/`: the team's Web API foundation and the new features members will build. See `InventorySalesManagement.Api/README.md` for its setup and collaboration instructions.
+- `InventorySalesManagement.Api/`: the team's Web API application. See `InventorySalesManagement.Api/README.md` for its setup and collaboration instructions.
 
 Both projects use the SQL scripts in `Database/InventorySalesDatabase/`. Keep local connection settings private. The instructions below describe the Razor project.
 
