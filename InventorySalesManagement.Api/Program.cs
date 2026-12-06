@@ -34,15 +34,7 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions
     WebRootPath = Path.Combine(contentRoot, "wwwroot")
 });
 
-// Load local appsettings.Development.json even when launched directly via the .exe (e.g. VS Folder View),
-// while keeping User Secrets, environment variables, and command-line arguments at higher precedence.
-builder.Configuration.AddJsonFile(
-    Path.Combine(contentRoot, "appsettings.Development.json"),
-    optional: true,
-    reloadOnChange: true);
-builder.Configuration.AddEnvironmentVariables();
-builder.Configuration.AddCommandLine(args);
-
+// The default configuration loads environment-specific settings for the current environment.
 // Controllers handle API requests. Swagger helps us test them.
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
@@ -132,8 +124,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 builder.Services.AddAuthorization();
 
 var app = builder.Build();
-bool hasLocalDevConfig = File.Exists(Path.Combine(contentRoot, "appsettings.Development.json"));
-if (app.Environment.IsDevelopment() || hasLocalDevConfig)
+if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
@@ -153,3 +144,4 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 app.Run();
+`n

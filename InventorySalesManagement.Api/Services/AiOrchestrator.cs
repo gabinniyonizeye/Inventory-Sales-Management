@@ -80,7 +80,7 @@ public class AiOrchestrator : IAiOrchestrator
 
             // Rate limiting
             int limit = _geminiSettings.RateLimitPerMinute > 0 ? _geminiSettings.RateLimitPerMinute : 20;
-            if (!_rateLimitService.IsRequestAllowed(userIdentifier, limit))
+            if (!_rateLimitService.TryAcquireRequest(userIdentifier, limit))
             {
                 response.RateLimited = true;
                 response.Blocked = true;
@@ -92,8 +92,6 @@ public class AiOrchestrator : IAiOrchestrator
                 response.AuditWarning = rateAudit.Warning;
                 return response;
             }
-
-            _rateLimitService.RecordRequest(userIdentifier);
 
             // Security validation (before DB or AI is touched)
             QueryValidationResult validation = _securityPolicy.ValidateUserQuery(request.Question, accessLevel);

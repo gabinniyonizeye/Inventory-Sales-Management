@@ -101,7 +101,6 @@ internal sealed class GeminiUsageMetadata
 public class GeminiAiService : IAiService
 {
     private readonly IHttpClientFactory _httpClientFactory;
-    private readonly IAiSecurityPolicy _securityPolicy;
     private readonly ILogger<GeminiAiService> _logger;
     private readonly GeminiSettings _settings;
     private const string GeminiApiUrl = "https://generativelanguage.googleapis.com/v1beta/models";
@@ -111,12 +110,10 @@ public class GeminiAiService : IAiService
 
     public GeminiAiService(
         IHttpClientFactory httpClientFactory,
-        IAiSecurityPolicy securityPolicy,
         IOptions<GeminiSettings> settings,
         ILogger<GeminiAiService> logger)
     {
         _httpClientFactory = httpClientFactory;
-        _securityPolicy = securityPolicy;
         _settings = settings.Value;
         _logger = logger;
     }
@@ -147,15 +144,8 @@ public class GeminiAiService : IAiService
             userPromptBuilder.AppendLine("VERIFIED AUTHORIZED CONTEXT:");
             userPromptBuilder.AppendLine(context);
 
-            if (!string.IsNullOrWhiteSpace(conversationHistory))
-            {
-                string trimmedHistory = conversationHistory.Length > 2000
-                    ? conversationHistory[^2000..]
-                    : conversationHistory;
-                userPromptBuilder.AppendLine();
-                userPromptBuilder.AppendLine("RECENT CONVERSATION:");
-                userPromptBuilder.AppendLine(trimmedHistory);
-            }
+            // Client-provided history is untrusted and is not sent to the external provider.
+            // Each request is answered using the current question and authorized context only.
 
             userPromptBuilder.AppendLine();
             userPromptBuilder.AppendLine($"USER QUESTION: {userQuery}");
@@ -211,9 +201,8 @@ public class GeminiAiService : IAiService
                 }
 
                 lastStatusCode = attempt.StatusCode;
-                string rawError = await attempt.Content.ReadAsStringAsync();
-                string safeError = _securityPolicy.SanitizeForLogging(rawError);
-                _logger.LogWarning("Gemini API model {Model} returned {StatusCode}: {Error}", model, (int)lastStatusCode, Truncate(safeError, 300));
+                // Provider error bodies can contain sensitive content; log only the status.
+                _logger.LogWarning("Gemini API model {Model} returned {StatusCode}.", model, (int)lastStatusCode);
                 attempt.Dispose();
 
                 bool shouldRetryFallback = lastStatusCode is HttpStatusCode.ServiceUnavailable
@@ -271,8 +260,6 @@ public class GeminiAiService : IAiService
         }
     }
 
-    private static string Truncate(string text, int maxLength)
-        => string.IsNullOrEmpty(text) || text.Length <= maxLength ? text : text[..maxLength];
 }
 
 /// <summary>

@@ -25,7 +25,7 @@ Sign-in is **required** for all AI Assistant endpoints (consistent with `/api/pr
 
 ## 3. Data Minimization — What Is Sent to Gemini
 
-When live Gemini AI is enabled, the backend **never** dumps the entire database. Instead, `AiContextBuilder` inspects the question topic and sends **only the minimal slice required**:
+When live Gemini AI is enabled, the application sends the current question, system instructions, and topic-specific, role-filtered database context to Google. The question is user-provided and may contain sensitive information, so do not enter passwords, API keys, personal information, or confidential business details. Client-provided conversation history is ignored by the external provider; each question is handled independently. The context builder selects database rows according to the topic:
 
 | Question Topic | Sales Staff Context Sent | Administrator Context Sent |
 |---|---|---|
@@ -37,15 +37,11 @@ When live Gemini AI is enabled, the backend **never** dumps the entire database.
 | **Users** | **Blocked** | **Aggregate role counts only** (no usernames or full names) |
 | **System Health** | **Blocked** | DB reachable (`Healthy`), controller count, audit table status & alert count |
 
-### Data NEVER Sent to Gemini or Exposed in Logs/Audit
-- Passwords and `PasswordHash` values
-- Gemini API keys (sent via `x-goog-api-key` HTTP header, never in URL query strings)
-- SQL Server connection strings, server names, IPs, or ports
-- Supplier contact details (phone numbers, email addresses, street addresses — kept strictly in-app on `/stock.html#suppliers-section`)
-- Usernames (`@admin`, `@sales`) and individual staff full names
-- Business owner personal information
+### Privacy and audit limitations
 
-All application logs and `dbo.AiAssistantAudit` records pass through `AiSecurityPolicy.SanitizeForLogging(...)` to redact credentials, API keys (`AQ.*`, `AIza*`), connection strings, emails, and phone numbers before storage or logging.
+The database context is designed to omit password hashes, supplier contact details, and usernames. This does not prevent a user from typing sensitive information directly into a question, and an external model can produce unexpected output. The Gemini API key is sent in the `x-goog-api-key` header, rather than in the URL.
+
+Audit records can contain questions and responses after pattern-based redaction. Pattern matching cannot guarantee that every sensitive value or confidential business detail is removed. Application and database administrators should restrict access to audit records, and users should avoid entering sensitive information. The provider receives the current question and selected context when live Gemini is enabled; review the provider's data handling before enabling it with real business data.
 
 ---
 

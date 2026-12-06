@@ -209,32 +209,31 @@ public class AiContextBuilder : IAiContextBuilder
             DECLARE @Today date = CAST(GETDATE() AS date);
             SELECT TOP (50)
                 p.ProductName, c.CategoryName, p.SellingPrice, p.Unit, p.ReorderLevel,
-                ISNULL(SUM(CASE WHEN b.ExpiryDate IS NULL OR b.ExpiryDate >= @Today THEN b.QuantityRemaining ELSE 0 END), 0) AS AvailableQty
+                ISNULL(SUM(CASE WHEN b.ExpiryDate IS NULL OR b.ExpiryDate >= @Today THEN CONVERT(bigint, b.QuantityRemaining) ELSE CONVERT(bigint, 0) END), 0) AS AvailableQty,
+                p.ProductId
             FROM dbo.Products p
             JOIN dbo.Categories c ON c.CategoryId = p.CategoryId
             LEFT JOIN dbo.StockBatches b ON b.ProductId = p.ProductId
             WHERE p.IsActive = 1
-            GROUP BY p.ProductName, c.CategoryName, p.SellingPrice, p.Unit, p.ReorderLevel
-            ORDER BY p.ProductName
+            GROUP BY p.ProductId, p.ProductName, c.CategoryName, p.SellingPrice, p.Unit, p.ReorderLevel
+            ORDER BY p.ProductName, p.ProductId
             """, connection))
         await using (var reader = await cmd.ExecuteReaderAsync())
         {
-            sb.AppendLine("Products & Available Stock:");
-            int totalUnits = 0;
+            sb.AppendLine("Products & Available Stock (up to the first 50 active products):");
             int lowStockCount = 0;
             bool any = false;
             while (await reader.ReadAsync())
             {
                 any = true;
-                int avail = reader.GetInt32(5);
+                long avail = reader.GetInt64(5);
                 int reorder = reader.GetInt32(4);
-                totalUnits += avail;
                 string status = avail == 0 ? "OUT OF STOCK" : (avail <= reorder ? "LOW STOCK" : "OK");
                 if (avail <= reorder) lowStockCount++;
-                sb.AppendLine($"- {reader.GetString(0)} [{reader.GetString(1)}]: {avail} {reader.GetString(3)}(s), Price: {reader.GetDecimal(2):N2}, Reorder: {reorder} ({status})");
+                sb.AppendLine($"- {reader.GetString(0)} (ID {reader.GetInt32(6)}) [{reader.GetString(1)}]: {avail} {reader.GetString(3)}(s), Price: {reader.GetDecimal(2):N2}, Reorder: {reorder} ({status})");
             }
             if (!any) sb.AppendLine("- No active products found.");
-            sb.AppendLine($"Totals: {totalUnits} available units; {lowStockCount} low/out-of-stock products.");
+            sb.AppendLine($"Low/out-of-stock products among those shown: {lowStockCount}. More products may exist.");
         }
 
         await using (var cmd = new SqlCommand("""
@@ -250,7 +249,7 @@ public class AiContextBuilder : IAiContextBuilder
             """, connection))
         await using (var reader = await cmd.ExecuteReaderAsync())
         {
-            sb.AppendLine("Near-Expiry Stock (next 7 days):");
+            sb.AppendLine("Near-Expiry Stock (up to 15 batches in the next 7 days; more may exist):");
             bool any = false;
             while (await reader.ReadAsync())
             {
@@ -270,7 +269,7 @@ public class AiContextBuilder : IAiContextBuilder
                 (SELECT COUNT(*) FROM dbo.Products WHERE IsActive = 1) AS ActiveProducts,
                 (SELECT COUNT(*) FROM dbo.Categories WHERE IsActive = 1) AS ActiveCategories,
                 (SELECT COUNT(*) FROM dbo.StockBatches WHERE QuantityRemaining > 0) AS ActiveBatches,
-                (SELECT ISNULL(SUM(QuantityRemaining), 0) FROM dbo.StockBatches WHERE QuantityRemaining > 0 AND (ExpiryDate IS NULL OR ExpiryDate >= @Today)) AS AvailableUnits,
+                (SELECT ISNULL(SUM(CONVERT(bigint, QuantityRemaining)), 0) FROM dbo.StockBatches WHERE QuantityRemaining > 0 AND (ExpiryDate IS NULL OR ExpiryDate >= @Today)) AS AvailableUnits,
                 (SELECT COUNT(*) FROM dbo.StockBatches WHERE QuantityRemaining > 0 AND ExpiryDate IS NOT NULL AND ExpiryDate >= @Today AND ExpiryDate <= DATEADD(DAY, 7, @Today)) AS NearExpiry7Days,
                 (SELECT COUNT(*) FROM dbo.StockBatches WHERE QuantityRemaining > 0 AND ExpiryDate IS NOT NULL AND ExpiryDate < @Today) AS ExpiredBatchesWithStock
             """, connection))
@@ -281,7 +280,7 @@ public class AiContextBuilder : IAiContextBuilder
                 sb.AppendLine("Inventory Overview:");
                 sb.AppendLine($"- Active Products: {reader.GetInt32(0)} ({reader.GetInt32(1)} categories)");
                 sb.AppendLine($"- Batches With Remaining Stock: {reader.GetInt32(2)}");
-                sb.AppendLine($"- Available Non-Expired Stock: {reader.GetInt32(3)} units");
+                sb.AppendLine($"- Sum of non-expired quantities across products: {reader.GetInt64(3)} (units may differ)");
                 sb.AppendLine($"- Near-Expiry Batches (<= 7 days): {reader.GetInt32(4)}");
                 sb.AppendLine($"- Expired Batches Still Holding Stock: {reader.GetInt32(5)}");
             }
@@ -291,23 +290,24 @@ public class AiContextBuilder : IAiContextBuilder
             DECLARE @Today date = CAST(GETDATE() AS date);
             SELECT TOP (30)
                 p.ProductName, c.CategoryName, p.SellingPrice, p.Unit, p.ReorderLevel,
-                ISNULL(SUM(CASE WHEN b.ExpiryDate IS NULL OR b.ExpiryDate >= @Today THEN b.QuantityRemaining ELSE 0 END), 0) AS AvailableQty
+                ISNULL(SUM(CASE WHEN b.ExpiryDate IS NULL OR b.ExpiryDate >= @Today THEN CONVERT(bigint, b.QuantityRemaining) ELSE CONVERT(bigint, 0) END), 0) AS AvailableQty,
+                p.ProductId
             FROM dbo.Products p
             JOIN dbo.Categories c ON c.CategoryId = p.CategoryId
             LEFT JOIN dbo.StockBatches b ON b.ProductId = p.ProductId
             WHERE p.IsActive = 1
-            GROUP BY p.ProductName, c.CategoryName, p.SellingPrice, p.Unit, p.ReorderLevel
-            ORDER BY AvailableQty ASC, p.ProductName
+            GROUP BY p.ProductId, p.ProductName, c.CategoryName, p.SellingPrice, p.Unit, p.ReorderLevel
+            ORDER BY AvailableQty ASC, p.ProductName, p.ProductId
             """, connection))
         await using (var reader = await cmd.ExecuteReaderAsync())
         {
-            sb.AppendLine("Products (Lowest Stock First):");
+            sb.AppendLine("Products (up to 30 active products, lowest stock first; more may exist):");
             while (await reader.ReadAsync())
             {
-                int avail = reader.GetInt32(5);
+                long avail = reader.GetInt64(5);
                 int reorder = reader.GetInt32(4);
                 string flag = avail == 0 ? "OUT OF STOCK" : (avail <= reorder ? "LOW STOCK" : "OK");
-                sb.AppendLine($"- {reader.GetString(0)} [{reader.GetString(1)}]: {avail} {reader.GetString(3)}(s), Price: {reader.GetDecimal(2):N2}, Reorder: {reorder} ({flag})");
+                sb.AppendLine($"- {reader.GetString(0)} (ID {reader.GetInt32(6)}) [{reader.GetString(1)}]: {avail} {reader.GetString(3)}(s), Price: {reader.GetDecimal(2):N2}, Reorder: {reorder} ({flag})");
             }
         }
     }
@@ -322,7 +322,7 @@ public class AiContextBuilder : IAiContextBuilder
 
         await using var cmd = new SqlCommand(sql, connection);
         await using var reader = await cmd.ExecuteReaderAsync();
-        sb.AppendLine("Suppliers (Names & Status Only — Contact Details Kept Private In-App):");
+        sb.AppendLine("Suppliers (up to 30 names and statuses; more may exist; contact details remain in the app):");
         bool any = false;
         while (await reader.ReadAsync())
         {
@@ -355,7 +355,7 @@ public class AiContextBuilder : IAiContextBuilder
         cmd.Parameters.Add("@UserId", SqlDbType.Int).Value = currentUserId.Value;
 
         await using var reader = await cmd.ExecuteReaderAsync();
-        sb.AppendLine("Your Own Recent Sales (Last 30 Days — No Company Financial Totals):");
+        sb.AppendLine("Your Own Recent Sales (up to 10 in the last 30 days; more may exist):");
         bool any = false;
         while (await reader.ReadAsync())
         {
@@ -436,8 +436,8 @@ public class AiContextBuilder : IAiContextBuilder
     private static async Task AppendAdminSystemHealthAsync(SqlConnection connection, StringBuilder sb)
     {
         sb.AppendLine();
-        bool auditTableReady = false;
-        int recentAlerts = 0;
+        bool? auditTableReady = null;
+        int? recentAlerts = null;
         try
         {
             await using var checkCmd = new SqlCommand("""
@@ -455,13 +455,15 @@ public class AiContextBuilder : IAiContextBuilder
         }
         catch
         {
-            auditTableReady = false;
+            // The query failed, so the audit table status is unknown.
+            auditTableReady = null;
         }
 
         sb.AppendLine("System & API Health Summary:");
         sb.AppendLine("- Database Connection: Healthy");
-        sb.AppendLine("- Active API Controllers: 11");
-        sb.AppendLine($"- AI Audit Table (dbo.AiAssistantAudit): {(auditTableReady ? "Ready" : "NOT CONFIGURED — run Database/InventorySalesDatabase/10_AiAssistant_Audit_Table.sql")}");
-        sb.AppendLine($"- AI Security Alerts (last 7 days): {recentAlerts}");
+        string auditStatus = auditTableReady == true ? "Ready" :
+            auditTableReady == false ? "NOT CONFIGURED — run Database/InventorySalesDatabase/10_AiAssistant_Audit_Table.sql" : "Unable to check";
+        sb.AppendLine($"- AI Audit Table (dbo.AiAssistantAudit): {auditStatus}");
+        sb.AppendLine($"- AI Security Alerts (last 7 days): {(recentAlerts.HasValue ? recentAlerts.Value.ToString() : "Unavailable")}");
     }
 }

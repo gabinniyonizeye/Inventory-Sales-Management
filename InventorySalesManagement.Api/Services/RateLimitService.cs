@@ -5,8 +5,7 @@ namespace InventorySalesManagement.Api.Services;
 /// </summary>
 public interface IRateLimitService
 {
-    bool IsRequestAllowed(string userId, int maxRequests, int windowMinutes = 1);
-    void RecordRequest(string userId);
+    bool TryAcquireRequest(string userId, int maxRequests, int windowMinutes = 1);
     void ResetUserLimit(string userId);
 }
 
@@ -17,7 +16,7 @@ public class RateLimitService : IRateLimitService
     // Store requests per user: userId -> list of timestamps
     private readonly Dictionary<string, Queue<DateTime>> _userRequests = new();
 
-    public bool IsRequestAllowed(string userId, int maxRequests, int windowMinutes = 1)
+    public bool TryAcquireRequest(string userId, int maxRequests, int windowMinutes = 1)
     {
         lock (_lockObject)
         {
@@ -27,7 +26,8 @@ public class RateLimitService : IRateLimitService
             }
 
             var queue = _userRequests[userId];
-            var cutoffTime = DateTime.UtcNow.AddMinutes(-windowMinutes);
+            var now = DateTime.UtcNow;
+            var cutoffTime = now.AddMinutes(-windowMinutes);
 
             // Remove old requests outside the window
             while (queue.Count > 0 && queue.Peek() < cutoffTime)
@@ -35,21 +35,11 @@ public class RateLimitService : IRateLimitService
                 queue.Dequeue();
             }
 
-            // Check if within limit
-            return queue.Count < maxRequests;
-        }
-    }
-
-    public void RecordRequest(string userId)
-    {
-        lock (_lockObject)
-        {
-            if (!_userRequests.ContainsKey(userId))
-            {
-                _userRequests[userId] = new Queue<DateTime>();
-            }
-
-            _userRequests[userId].Enqueue(DateTime.UtcNow);
+            // Check and record while holding the same lock so parallel requests
+            // cannot all pass the limit before any request is recorded.
+            if (queue.Count >= maxRequests) return false;
+            queue.Enqueue(now);
+            return true;
         }
     }
 

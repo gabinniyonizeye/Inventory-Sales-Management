@@ -136,13 +136,14 @@ public class AiAssistantController : ControllerBase
             restrictions = accessLevel == AccessLevel.Admin
                 ? new[]
                 {
-                    "Only minimal topic data needed for each question is sent to external AI.",
-                    "Passwords, keys, usernames, and supplier phone/email/address are never sent to Gemini."
+                    "If Gemini is enabled, the current question and role-filtered business context are sent to Google.",
+                    "Do not include passwords, keys, personal information, or other sensitive data in questions."
                 }
                 : new[]
                 {
                     "Supplier contacts & financials are Administrator-only.",
-                    "Shows your own sales history only."
+                    "Shows your own sales history only.",
+                    "If Gemini is enabled, your question and role-filtered context are sent to Google. Avoid sensitive information."
                 }
         };
 
