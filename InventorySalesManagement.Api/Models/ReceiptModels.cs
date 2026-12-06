@@ -49,7 +49,7 @@ public class BatchInfo
     public int StockReceiptId { get; set; }
     public int QuantityReceived { get; set; }
     public int QuantityRemaining { get; set; }
-    public decimal UnitCost { get; set; }
+    public decimal? UnitCost { get; set; }
     public string? ExpiryDate { get; set; }
     public bool IsExpired { get; set; }
     public bool IsNearExpiry { get; set; }

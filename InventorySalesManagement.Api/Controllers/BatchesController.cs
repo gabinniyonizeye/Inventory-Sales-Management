@@ -48,7 +48,7 @@ public class BatchesController : ControllerBase
                     StockReceiptId = Convert.ToInt32(reader["StockReceiptId"]),
                     QuantityReceived = Convert.ToInt32(reader["QuantityReceived"]),
                     QuantityRemaining = Convert.ToInt32(reader["QuantityRemaining"]),
-                    UnitCost = Convert.ToDecimal(reader["UnitCost"]),
+                    UnitCost = User.IsInRole("Administrator") ? Convert.ToDecimal(reader["UnitCost"]) : null,
                     ExpiryDate = expiryDate?.ToString("yyyy-MM-dd"),
                     IsExpired = isExpired,
                     IsNearExpiry = expiryDate.HasValue && !isExpired && expiryDate.Value.Date <= DateTime.Today.AddDays(7)
