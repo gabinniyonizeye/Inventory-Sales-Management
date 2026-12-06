@@ -256,6 +256,11 @@ async function start() {
       addLine();
       await loadReceipts();
     }
+    // Follow a direct navigation link after the role-specific section is visible.
+    if (location.hash) {
+      const section = document.getElementById(location.hash.slice(1));
+      if (section && section.offsetParent !== null) section.scrollIntoView();
+    }
   } catch (error) {
     notify(error.message, true);
   }

@@ -1,71 +1,74 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sales history - Inventory and Sales</title>
-  <link rel="stylesheet" href="/lib/bootstrap/css/bootstrap.min.css">
-  <link rel="stylesheet" href="/css/site.css?v=4">
-  <script src="/js/sales-common.js" defer></script>
-  <script src="/js/sales-history.js" defer></script>
-  <script src="/js/assistant-widget.js?v=1" defer></script>
-</head>
-<body>
-  <nav class="navbar navbar-dark bg-dark">
-    <div class="container">
-      <a class="navbar-brand" href="/">Inventory and Sales</a>
-      <div>
-        <a class="btn btn-outline-light btn-sm" href="/sales.html">New sale</a>
-        <a class="btn btn-light btn-sm" href="/sales-history.html">Sales history</a>
-      </div>
-    </div>
-  </nav>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sales history - Inventory and Sales</title>
+    <link rel="stylesheet" href="/lib/bootstrap/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="/css/site.css?v=5" />
+    <script src="/lib/bootstrap/js/bootstrap.bundle.min.js" defer></script>
+    <script src="/js/navigation.js?v=2" defer></script>
 
-  <main class="container py-4">
-    <h1 class="h3 mb-3">Sales history</h1>
-    <div id="message" class="alert" role="alert" hidden></div>
+    <script src="/js/sales-common.js?v=2" defer></script>
+    <script src="/js/sales-history.js?v=2" defer></script>
+    <script src="/js/assistant-widget.js?v=1" defer></script>
+  </head>
+  <body>
+    <header id="site-header"></header>
 
-    <form id="filter-form" class="row g-2 align-items-end mb-3">
-      <div class="col-auto">
-        <label class="form-label" for="from">From</label>
-        <input id="from" class="form-control" type="date">
-      </div>
-      <div class="col-auto">
-        <label class="form-label" for="to">To</label>
-        <input id="to" class="form-control" type="date">
-      </div>
-      <div class="col-auto">
-        <button type="submit" class="btn btn-primary">Filter</button>
-        <button id="clear-filter" type="button" class="btn btn-outline-secondary">Show all</button>
-      </div>
-    </form>
+    <main class="container py-4">
+      <h1 class="h3 mb-3">Sales history</h1>
+      <div id="message" class="alert" role="alert" hidden></div>
 
-    <div class="card shadow-sm">
-      <div class="card-body">
-        <div class="table-responsive">
-          <table class="table table-striped align-middle mb-0">
-            <thead>
-              <tr>
-                <th>Sale</th>
-                <th>Date</th>
-                <th>Sold by</th>
-                <th class="text-end">Products</th>
-                <th class="text-end">Total</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody id="sales-body"></tbody>
-            <tfoot>
-              <tr>
-                <th colspan="4" class="text-end">Total of the listed sales</th>
-                <th id="list-total" class="text-end">0.00</th>
-                <th></th>
-              </tr>
-            </tfoot>
-          </table>
+      <form id="filter-form" class="row g-2 align-items-end mb-3">
+        <div class="col-auto">
+          <label class="form-label" for="from">From</label>
+          <input id="from" class="form-control" type="date" />
+        </div>
+        <div class="col-auto">
+          <label class="form-label" for="to">To</label>
+          <input id="to" class="form-control" type="date" />
+        </div>
+        <div class="col-auto">
+          <button type="submit" class="btn btn-primary">Filter</button>
+          <button
+            id="clear-filter"
+            type="button"
+            class="btn btn-outline-secondary"
+          >
+            Show all
+          </button>
+        </div>
+      </form>
+
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <div class="table-responsive">
+            <table class="table table-striped align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>Sale</th>
+                  <th>Date</th>
+                  <th>Sold by</th>
+                  <th class="text-end">Products</th>
+                  <th class="text-end">Total</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="sales-body"></tbody>
+              <tfoot>
+                <tr>
+                  <th colspan="4" class="text-end">
+                    Total of the listed sales
+                  </th>
+                  <th id="list-total" class="text-end">0.00</th>
+                  <th></th>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
         </div>
       </div>
-    </div>
-  </main>
-</body>
+    </main>
+  </body>
 </html>

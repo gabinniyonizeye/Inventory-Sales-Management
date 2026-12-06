@@ -130,7 +130,15 @@ if (app.Environment.IsDevelopment() || hasLocalDevConfig)
 }
 app.UseHttpsRedirection();
 app.UseDefaultFiles();
-app.UseStaticFiles();
+// Ask the browser to check for updated pages and styles on each visit.
+// This prevents an older screen from being mixed with a newer application.
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = context =>
+    {
+        context.Context.Response.Headers.CacheControl = "no-cache, no-store, must-revalidate";
+    }
+});
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

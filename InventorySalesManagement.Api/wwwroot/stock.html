@@ -5,30 +5,23 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Suppliers and stock</title>
     <link rel="stylesheet" href="/lib/bootstrap/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="/css/site.css?v=4" />
-    <script src="/js/stock.js" defer></script>
+    <link rel="stylesheet" href="/css/site.css?v=5" />
+    <script src="/lib/bootstrap/js/bootstrap.bundle.min.js" defer></script>
+    <script src="/js/navigation.js?v=2" defer></script>
+
+    <script src="/js/stock.js?v=2" defer></script>
     <script src="/js/assistant-widget.js?v=1" defer></script>
   </head>
   <body>
-    <nav class="navbar navbar-dark bg-dark">
-      <div class="container">
-        <a class="navbar-brand" href="/">Inventory and Sales</a
-        ><a class="btn btn-outline-light btn-sm" href="/">Home</a>
-      </div>
-    </nav>
+    <header id="site-header"></header>
     <main class="container py-4">
       <h1 class="h3">Suppliers and stock</h1>
       <div id="message" class="alert" hidden role="alert"></div>
       <section id="admin-area" hidden>
         <div class="card my-3">
           <div class="card-body">
-            <h2 class="h5">Suppliers</h2>
-            <input
-              id="supplier-search"
-              class="form-control mb-2"
-              placeholder="Search suppliers"
-              aria-label="Search suppliers"
-            />
+            <h2 id="suppliers-section" class="h5">Suppliers</h2>
+            <input id="supplier-search" class="form-control mb-2" placeholder="Search suppliers" aria-label="Search suppliers" />
             <div class="table-responsive">
               <table class="table">
                 <thead>
@@ -46,39 +39,27 @@
             <form id="supplier-form" class="row g-2">
               <input name="id" type="hidden" />
               <div class="col-md-3">
-                <label class="form-label"
-                  >Name<input
-                    name="supplierName"
-                    class="form-control"
-                    maxlength="150"
-                    required
-                /></label>
+                <label class="form-label">Name
+                  <input name="supplierName" class="form-control" maxlength="150" required />
+                </label>
               </div>
               <div class="col-md-3">
-                <label class="form-label"
-                  >Phone<input name="phone" class="form-control" maxlength="30"
-                /></label>
+                <label class="form-label">Phone
+                  <input name="phone" class="form-control" maxlength="30" />
+                </label>
               </div>
               <div class="col-md-3">
-                <label class="form-label"
-                  >Email<input
-                    name="email"
-                    type="email"
-                    class="form-control"
-                    maxlength="150"
-                /></label>
+                <label class="form-label">Email
+                  <input name="email" type="email" class="form-control" maxlength="150" />
+                </label>
               </div>
               <div class="col-md-3">
-                <label class="form-label"
-                  >Address<input
-                    name="address"
-                    class="form-control"
-                    maxlength="250"
-                /></label>
+                <label class="form-label">Address
+                  <input name="address" class="form-control" maxlength="250" />
+                </label>
               </div>
               <div>
-                <label
-                  ><input name="isActive" type="checkbox" checked />
+                <label><input name="isActive" type="checkbox" checked />
                   Active</label
                 >
               </div>
@@ -97,10 +78,9 @@
         </div>
         <div class="card my-3">
           <div class="card-body">
-            <h2 class="h5">Receive stock</h2>
+            <h2 id="receive-section" class="h5">Receive stock</h2>
             <form id="receipt-form">
-              <label class="form-label"
-                >Supplier<select
+              <label class="form-label">Supplier<select
                   id="receipt-supplier"
                   class="form-select"
                   required
@@ -128,12 +108,9 @@
                 Add product
               </button>
               <div class="my-3">
-                <label class="form-label"
-                  >Notes<input
-                    id="receipt-notes"
-                    maxlength="250"
-                    class="form-control"
-                /></label>
+                <label class="form-label">Notes
+                  <input id="receipt-notes" maxlength="250" class="form-control" />
+                </label>
               </div>
               <button class="btn btn-primary">Save receipt</button>
             </form>
@@ -141,7 +118,7 @@
         </div>
         <div class="card my-3">
           <div class="card-body">
-            <h2 class="h5">Receipt history</h2>
+            <h2 id="receipts-section" class="h5">Receipt history</h2>
             <div class="table-responsive">
               <table class="table">
                 <thead>
@@ -161,7 +138,7 @@
       </section>
       <section class="card my-3">
         <div class="card-body">
-          <h2 class="h5">Stock batches</h2>
+          <h2 id="batches-section" class="h5">Stock batches</h2>
           <div class="table-responsive">
             <table class="table">
               <thead>

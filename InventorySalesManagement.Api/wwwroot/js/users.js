@@ -24,6 +24,7 @@ async function api(path, options) {
     throw new Error(result?.message || result?.title || "Unable to save.");
   return result;
 }
+// Prepare the form for a new account after adding or editing a user.
 function reset() {
   form.reset();
   form.elements.id.value = "";
