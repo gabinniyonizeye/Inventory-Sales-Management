@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="/lib/bootstrap/css/bootstrap.min.css">
   <link rel="stylesheet" href="/css/site.css">
   <script src="/js/app.js" defer></script>
+  <script src="/js/overview.js" defer></script>
 </head>
 <body>
   <nav class="navbar navbar-dark bg-dark">
@@ -35,17 +36,20 @@
     </section>
 
     <section id="workspace" hidden>
-      <h1 class="h3">Inventory and Sales</h1>
-      <p class="text-secondary">Choose a feature as the team completes it.</p>
+      <h1 id="dashboard-title" class="h3">Business overview</h1>
+      <p class="text-secondary">A quick view of sales and stock.</p>
+      <div id="dashboard-message" class="alert alert-warning" hidden></div>
+      <div class="row g-3 mb-3"><div class="col-md-3"><div class="card card-body">Today's sales <strong id="today-sales">—</strong></div></div><div class="col-md-3"><div class="card card-body">Transactions <strong id="today-count">—</strong></div></div><div class="col-md-3"><div class="card card-body">Low stock <strong id="low-count">—</strong></div></div><div class="col-md-3"><div class="card card-body">Expiry alerts <strong id="expiry-count">—</strong></div></div></div>
+      <section id="financial" class="card card-body mb-3" hidden><h2 class="h5">This month's estimated result</h2><div id="financial-details"></div><small class="text-secondary">Sales less recorded purchase cost of stock sold and remaining stock expired this month. This is not net profit: rent, wages, taxes and other expenses are not included.</small></section>
+      <section class="card card-body mb-3"><h2 class="h5">Recent sales activity</h2><p class="text-secondary">Up to seven recent days with sales, within the last 30 days.</p><div id="sales-chart" aria-label="Recent daily sales"></div></section>
       <div class="row g-3">
         <div class="col-md-6"><div class="card h-100"><div class="card-body"><h2 class="h5">Products and categories</h2><p class="text-secondary">View products and available stock.</p><a href="/products.html" class="btn btn-primary btn-sm">Open products</a></div></div></div>
         <div class="col-md-6"><div class="card h-100"><div class="card-body"><h2 class="h5">Suppliers and stock</h2><p class="text-secondary">Review stock and deliveries.</p><a href="/stock.html" class="btn btn-primary btn-sm">Open stock</a></div></div></div>
         <div class="col-md-6"><div class="card h-100"><div class="card-body"><h2 class="h5">Sales</h2><p class="text-secondary">Record sales and review sales history.</p><a href="/sales.html" class="btn btn-primary btn-sm">New sale</a> <a href="/sales-history.html" class="btn btn-outline-primary btn-sm">Sales history</a></div></div></div>
-        <div class="col-md-6"><div class="card h-100"><div class="card-body"><h2 class="h5">Dashboard, alerts and reports</h2><p class="mb-0 text-secondary">Feature to be developed.</p></div></div></div>
+        <div class="col-md-6"><div class="card h-100"><div class="card-body"><h2 class="h5">Alerts and reports <span id="alert-badge" class="badge text-bg-danger">0</span></h2><p class="text-secondary">Low stock, expiry and business reports.</p><a href="/reports.html" class="btn btn-primary btn-sm">Open reports</a></div></div></div>
       </div>
       <div class="mt-4">
-        <button id="check-database" class="btn btn-outline-primary">Check database connection</button>
-        <a href="/swagger" class="btn btn-outline-secondary">Open Swagger</a>
+        <a href="/users.html" id="users-link" class="btn btn-outline-primary" hidden>Manage users</a>
       </div>
     </section>
   </main>

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Alerts and reports</title>
+    <link rel="stylesheet" href="/lib/bootstrap/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="/css/site.css" />
+    <script src="/js/reports.js" defer></script>
+  </head>
+  <body>
+    <nav class="navbar navbar-dark bg-dark">
+      <div class="container">
+        <a class="navbar-brand" href="/">Inventory and Sales</a
+        ><a class="btn btn-outline-light btn-sm" href="/">Home</a>
+      </div>
+    </nav>
+    <main class="container py-4">
+      <h1 class="h3">Alerts and reports</h1>
+      <div id="message" class="alert alert-danger" hidden></div>
+      <section class="card card-body my-3">
+        <h2 class="h5">Stock alerts</h2>
+        <p class="text-secondary">Near expiry means within seven days.</p>
+        <div id="alerts"></div>
+      </section>
+      <section class="card card-body my-3">
+        <h2 class="h5">Sales report</h2>
+        <form id="dates" class="d-flex flex-wrap gap-2 mb-3">
+          <label
+            >From <input type="date" id="from" class="form-control" /></label
+          ><label>To <input type="date" id="to" class="form-control" /></label
+          ><button class="btn btn-primary align-self-end">Show</button>
+        </form>
+        <h3 class="h6">Daily sales</h3>
+        <div id="days"></div>
+        <h3 class="h6 mt-3">Products sold</h3>
+        <div id="sold"></div>
+      </section>
+      <section class="card card-body my-3">
+        <h2 class="h5">Inventory report</h2>
+        <div id="inventory"></div>
+      </section>
+    </main>
+  </body>
+</html>

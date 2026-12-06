@@ -3,6 +3,7 @@ const loginSection = document.getElementById('login-section');
 const workspace = document.getElementById('workspace');
 const account = document.getElementById('account');
 const messageBox = document.getElementById('message');
+let overviewTimer;
 
 function showMessage(message, isError) {
   messageBox.textContent = message;
@@ -11,6 +12,7 @@ function showMessage(message, isError) {
 }
 
 function showLogin() {
+  clearInterval(overviewTimer);
   loginSection.hidden = false;
   workspace.hidden = true;
   account.hidden = true;
@@ -21,6 +23,10 @@ function showWorkspace(user) {
   workspace.hidden = false;
   account.hidden = false;
   document.getElementById('user-name').textContent = user.fullName + ' (' + user.role + ')';
+  document.getElementById('users-link').hidden = user.role !== 'Administrator';
+  if (typeof loadOverview === 'function') loadOverview(user);
+  clearInterval(overviewTimer);
+  overviewTimer = setInterval(function () { if (typeof loadOverview === 'function') loadOverview(user); }, 30000);
 }
 
 document.getElementById('login-form').addEventListener('submit', async function (event) {
@@ -60,22 +66,6 @@ document.getElementById('logout').addEventListener('click', async function () {
     showMessage('Signed out.', false);
   } catch (error) {
     showMessage('Could not connect to the application. Please try again.', true);
-  }
-});
-
-document.getElementById('check-database').addEventListener('click', async function () {
-  try {
-    const response = await fetch('/api/example/database');
-    if (response.status === 401) {
-      showLogin();
-      showMessage('Your session has ended. Please sign in again.', true);
-      return;
-    }
-    if (!response.ok) throw new Error('Request failed');
-    const result = await response.json();
-    showMessage('Connected to database: ' + result.database, false);
-  } catch (error) {
-    showMessage('Database check failed. Check your connection settings.', true);
   }
 });
 
