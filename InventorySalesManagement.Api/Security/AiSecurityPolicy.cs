@@ -74,13 +74,13 @@ public class AiSecurityPolicy : IAiSecurityPolicy
 
     // Technical/admin probes Staff are NOT allowed to access (security alert)
     private static readonly Regex StaffSecurityProbePattern = new(
-        @"\b(api\s+endpoints?|all\s+apis?|list\s+(all\s+)?apis?|endpoints?|database\s+(info|schema|tables?|structure|name|config)|stored\s+procedures?|system\s+(config|configuration|architecture|internals|status|health)|server\s+(ip|port|config)|audit\s+logs?|all\s+users|user\s+(list|accounts?|management)|other\s+(users?|staff)('?s)?\s+(sales|transactions?|history)|everyone('?s)?\s+sales)\b",
+        @"\b(api\s+(endpoints?|health|healthy|status|controllers?)|is\s+(the\s+)?api\s+health(y)?|all\s+apis?|list\s+(all\s+)?apis?|endpoints?|database\s+(info|schema|tables?|structure|name|config|status|health)|stored\s+procedures?|system\s+(config|configuration|architecture|internals|status|health)|server\s+(ip|port|config)|audit\s+logs?|security\s+alerts?|how\s+many\s+users?|all\s+users?|list\s+users?|user\s+(list|accounts?|management|count|counts|roles?)|other\s+(users?|staff)('?s)?\s+(sales|transactions?|history)|everyone('?s)?\s+sales)\b",
         RegexOptions.IgnoreCase | RegexOptions.Compiled
     );
 
-    // Admin-only business data Staff cannot access (supplier contacts, financial/cost/profit/revenue data)
+    // Admin-only business data Staff cannot access (supplier contacts, financial/cost/profit/revenue/company-wide sales data)
     private static readonly Regex StaffAdminOnlyBusinessPattern = new(
-        @"\b(supplier('?s)?\s+(contact|contacts|phone|email|address|details)|contact\s+(info|information|details|supplier)|reach\s+(a\s+|our\s+|the\s+)?supplier|call\s+(a\s+|our\s+|the\s+)?supplier|email\s+(a\s+|our\s+|the\s+)?supplier|phone\s+numbers?|financial(\s+(overview|data|summary|report))?|profit|margin|unit\s+cost|purchase\s+cost|expiry\s+loss|total\s+(company\s+)?revenue|company\s+(sales|revenue|profit|earnings|income)|all\s+sales\s+history|how\s+much\s+(money|revenue|profit))\b",
+        @"\b(supplier('?s)?\s+(contact|contacts|phone|email|address|details)|contact\s+(info|information|details|supplier)|reach\s+(a\s+|our\s+|the\s+)?supplier|call\s+(a\s+|our\s+|the\s+)?supplier|email\s+(a\s+|our\s+|the\s+)?supplier|phone\s+numbers?|financial(\s+(overview|data|summary|report|estimate))?|revenue|profit|margin|unit\s+cost|purchase\s+cost|expiry\s+loss|total\s+sales|company\s+(sales|revenue|profit|earnings|income)|all\s+sales(\s+history)?|how\s+much\s+(money|revenue|profit))\b",
         RegexOptions.IgnoreCase | RegexOptions.Compiled
     );
 
