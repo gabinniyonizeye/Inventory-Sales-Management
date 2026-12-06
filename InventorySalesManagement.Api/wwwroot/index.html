@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Inventory and Sales</title>
   <link rel="stylesheet" href="/lib/bootstrap/css/bootstrap.min.css">
-  <link rel="stylesheet" href="/css/site.css">
+  <link rel="stylesheet" href="/css/site.css?v=4">
   <script src="/js/app.js" defer></script>
   <script src="/js/overview.js" defer></script>
+  <script src="/js/assistant-widget.js?v=1" defer></script>
 </head>
 <body>
   <nav class="navbar navbar-dark bg-dark">
@@ -48,8 +49,9 @@
         <div class="col-md-6"><div class="card h-100"><div class="card-body"><h2 class="h5">Sales</h2><p class="text-secondary">Record sales and review sales history.</p><a href="/sales.html" class="btn btn-primary btn-sm">New sale</a> <a href="/sales-history.html" class="btn btn-outline-primary btn-sm">Sales history</a></div></div></div>
         <div class="col-md-6"><div class="card h-100"><div class="card-body"><h2 class="h5">Alerts and reports <span id="alert-badge" class="badge text-bg-danger">0</span></h2><p class="text-secondary">Low stock, expiry and business reports.</p><a href="/reports.html" class="btn btn-primary btn-sm">Open reports</a></div></div></div>
       </div>
-      <div class="mt-4">
+      <div class="mt-4 d-flex gap-2">
         <a href="/users.html" id="users-link" class="btn btn-outline-primary" hidden>Manage users</a>
+        <a href="/swagger" id="swagger-link" class="btn btn-outline-secondary" hidden>Open Swagger</a>
       </div>
     </section>
   </main>

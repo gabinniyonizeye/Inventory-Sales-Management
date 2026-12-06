@@ -24,6 +24,8 @@ function showWorkspace(user) {
   account.hidden = false;
   document.getElementById('user-name').textContent = user.fullName + ' (' + user.role + ')';
   document.getElementById('users-link').hidden = user.role !== 'Administrator';
+  const swaggerLink = document.getElementById('swagger-link');
+  if (swaggerLink) swaggerLink.hidden = user.role !== 'Administrator';
   if (typeof loadOverview === 'function') loadOverview(user);
   clearInterval(overviewTimer);
   overviewTimer = setInterval(function () { if (typeof loadOverview === 'function') loadOverview(user); }, 30000);
