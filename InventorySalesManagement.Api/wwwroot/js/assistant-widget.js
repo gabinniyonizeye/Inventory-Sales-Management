@@ -75,6 +75,11 @@
   warningBar.className = 'alert alert-warning py-1 px-2 mb-0 small rounded-0';
   warningBar.hidden = true;
 
+  const privacyBar = document.createElement('div');
+  privacyBar.className = 'alert alert-info py-1 px-2 mb-0 small rounded-0';
+  privacyBar.textContent = 'Questions and relevant business data are sent to Google Gemini. Do not enter sensitive information.';
+  privacyBar.hidden = true;
+
   const messagesBox = document.createElement('div');
   messagesBox.className = 'assistant-panel-messages';
   messagesBox.setAttribute('aria-live', 'polite');
@@ -102,6 +107,7 @@
 
   panel.appendChild(header);
   panel.appendChild(warningBar);
+  panel.appendChild(privacyBar);
   panel.appendChild(messagesBox);
   panel.appendChild(quickBar);
   panel.appendChild(form);
@@ -199,6 +205,7 @@
       historyEntries.length = 0;
       messagesBox.innerHTML = '';
       warningBar.hidden = true;
+      privacyBar.hidden = true;
     } else if (isOpen) {
       refreshCapabilities();
     }
@@ -218,6 +225,7 @@
       const data = await res.json();
       const level = data.accessLevel || 'Staff';
       assistantEnabled = data.enabled !== false;
+      privacyBar.hidden = !assistantEnabled || data.provider !== 'Gemini';
 
       subEl.textContent = !assistantEnabled
         ? 'Currently disabled'

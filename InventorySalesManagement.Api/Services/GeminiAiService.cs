@@ -286,7 +286,6 @@ public class MockAiService : IAiService
     {
         _logger.LogInformation("LocalFallback AI responding using minimal role-filtered context.");
 
-        string q = userQuery.Trim();
         var sb = new StringBuilder();
 
         if (context.StartsWith("NO DATABASE DATA SHARED", StringComparison.OrdinalIgnoreCase))
@@ -296,29 +295,20 @@ public class MockAiService : IAiService
             return Task.FromResult((sb.ToString().Trim(), 0));
         }
 
-        string[] lines = context.Split('\n', StringSplitOptions.RemoveEmptyEntries);
-        string[] keywords = q.Split(new[] { ' ', '?', '.', ',', '!' }, StringSplitOptions.RemoveEmptyEntries)
-            .Where(w => w.Length >= 3)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToArray();
-
-        var matchedLines = lines
-            .Where(line => keywords.Any(k => line.Contains(k, StringComparison.OrdinalIgnoreCase)))
-            .Take(20)
-            .ToList();
-
-        if (matchedLines.Count > 0)
+        // Keep headings and their related rows together. Matching lines against the
+        // question can leave a heading without its amounts or supplier names.
+        const int maxContextLength = 12000;
+        sb.AppendLine("Here is the authorized summary for your request:");
+        if (context.Length <= maxContextLength)
         {
-            sb.AppendLine("Based on your authorized data:");
-            foreach (string line in matchedLines)
-            {
-                sb.AppendLine(line.TrimEnd());
-            }
+            sb.AppendLine(context);
         }
         else
         {
-            sb.AppendLine("Here is the authorized summary for your request:");
-            sb.AppendLine(context.Length > 1400 ? context[..1400] + "\n... (truncated)" : context);
+            int end = context.LastIndexOf('\n', maxContextLength - 1, maxContextLength);
+            if (end < 0) end = maxContextLength;
+            sb.AppendLine(context[..end]);
+            sb.AppendLine("... (summary truncated; open the relevant page for complete details)");
         }
 
         return Task.FromResult((sb.ToString().Trim(), 0));
