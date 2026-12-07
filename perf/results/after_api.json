@@ -1,0 +1,86 @@
+{
+  "timestampUtc": "2026-12-07T15:27:20.5566919Z",
+  "baseUrl": "http://127.0.0.1:5165",
+  "concurrency": 20,
+  "durationSeconds": 15.03,
+  "warmupSeconds": 3,
+  "environment": {
+    "os": "Microsoft Windows NT 10.0.26300.0",
+    "dotnetRuntime": ".NET 10.0.15",
+    "processorCount": 16,
+    "datasetSize": {
+      "products": 203,
+      "stockBatches": 403,
+      "sales": 4002,
+      "saleItems": 8002
+    }
+  },
+  "requestMix": {
+    "/api/overview/dashboard": "35%",
+    "/api/sales": "25%",
+    "/api/products": "25%",
+    "/api/overview/sales-report": "15%"
+  },
+  "overall": {
+    "totalRequests": 52031,
+    "rps": 3462.9,
+    "errorCount": 0,
+    "errorRatePercent": 0,
+    "minMs": 0.18,
+    "meanMs": 5.76,
+    "p50Ms": 0.77,
+    "p95Ms": 26.05,
+    "p99Ms": 39.34,
+    "maxMs": 303.18
+  },
+  "byEndpoint": {
+    "/api/overview/dashboard": {
+      "totalRequests": 18237,
+      "rps": 1213.76,
+      "errorCount": 0,
+      "errorRatePercent": 0,
+      "minMs": 0.18,
+      "meanMs": 0.58,
+      "p50Ms": 0.42,
+      "p95Ms": 1.29,
+      "p99Ms": 2.4,
+      "maxMs": 33.8
+    },
+    "/api/overview/sales-report": {
+      "totalRequests": 7803,
+      "rps": 519.33,
+      "errorCount": 0,
+      "errorRatePercent": 0,
+      "minMs": 0.28,
+      "meanMs": 1.49,
+      "p50Ms": 0.74,
+      "p95Ms": 2.1,
+      "p99Ms": 4.06,
+      "maxMs": 303.18
+    },
+    "/api/products": {
+      "totalRequests": 12989,
+      "rps": 864.48,
+      "errorCount": 0,
+      "errorRatePercent": 0,
+      "minMs": 0.29,
+      "meanMs": 1.03,
+      "p50Ms": 0.73,
+      "p95Ms": 2.18,
+      "p99Ms": 3.57,
+      "maxMs": 36.06
+    },
+    "/api/sales": {
+      "totalRequests": 13002,
+      "rps": 865.34,
+      "errorCount": 0,
+      "errorRatePercent": 0,
+      "minMs": 4.38,
+      "meanMs": 20.31,
+      "p50Ms": 18.65,
+      "p95Ms": 37.26,
+      "p99Ms": 49.86,
+      "maxMs": 167.51
+    }
+  }
+}

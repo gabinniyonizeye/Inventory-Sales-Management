@@ -1,0 +1,45 @@
+{
+  "timestampUtc": "2026-12-07T15:11:19.1058552Z",
+  "baseUrl": "http://127.0.0.1:5165",
+  "runs": [
+    {
+      "run": 1,
+      "cacheState": "cold",
+      "totalNetworkRequests": 18,
+      "cachedFromBrowserCount": 1,
+      "transferredBytes": 421705,
+      "authMeRequestCount": 3,
+      "dashboardRequestCount": 3,
+      "staticLibRequestCount": 2,
+      "domContentLoadedMs": 104.95,
+      "loadEventMs": 106.92,
+      "dashboardReadyMs": 411.11
+    },
+    {
+      "run": 2,
+      "cacheState": "warm",
+      "totalNetworkRequests": 17,
+      "cachedFromBrowserCount": 1,
+      "transferredBytes": 421606,
+      "authMeRequestCount": 3,
+      "dashboardRequestCount": 3,
+      "staticLibRequestCount": 2,
+      "domContentLoadedMs": 45.19,
+      "loadEventMs": 46.02,
+      "dashboardReadyMs": 265.76
+    },
+    {
+      "run": 3,
+      "cacheState": "warm",
+      "totalNetworkRequests": 17,
+      "cachedFromBrowserCount": 1,
+      "transferredBytes": 421606,
+      "authMeRequestCount": 3,
+      "dashboardRequestCount": 3,
+      "staticLibRequestCount": 2,
+      "domContentLoadedMs": 36.39,
+      "loadEventMs": 36.71,
+      "dashboardReadyMs": 234.57
+    }
+  ]
+}

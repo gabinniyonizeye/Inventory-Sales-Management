@@ -2,6 +2,7 @@ using System.Data;
 using System.Security.Claims;
 using InventorySalesManagement.Api.Data;
 using InventorySalesManagement.Api.Models;
+using InventorySalesManagement.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
@@ -21,24 +22,26 @@ public class CancelRecordRequest
 public class SalesController : ControllerBase
 {
     private readonly IConfiguration configuration;
+    private readonly IDataCacheService cacheService;
 
-    public SalesController(IConfiguration configuration)
+    public SalesController(IConfiguration configuration, IDataCacheService cacheService)
     {
         this.configuration = configuration;
+        this.cacheService = cacheService;
     }
 
     // GET /api/sales/products
     // Products that can be sold now: active and with available (non-expired) stock.
     [HttpGet("products")]
-    public IActionResult Products()
+    public async Task<IActionResult> Products()
     {
         List<object> products = new List<object>();
 
-        Database database = new Database(configuration);
-        using SqlConnection connection = database.OpenConnection();
+        using SqlConnection connection = new SqlConnection(configuration.GetConnectionString("DefaultConnection"));
+        await connection.OpenAsync();
         using SqlCommand command = Database.Procedure(connection, "dbo.Product_GetAll");
-        using SqlDataReader reader = command.ExecuteReader();
-        while (reader.Read())
+        using SqlDataReader reader = await command.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
         {
             bool active = (bool)reader["IsActive"];
             int available = Convert.ToInt32(reader["AvailableQuantity"]);
@@ -106,6 +109,7 @@ public class SalesController : ControllerBase
             command.ExecuteNonQuery();
 
             int newSaleId = (int)saleId.Value;
+            cacheService.InvalidateAll();
             return CreatedAtAction(nameof(Details), new { id = newSaleId },
                 new { saleId = newSaleId, message = "Sale #" + newSaleId + " was recorded." });
         }
@@ -141,6 +145,7 @@ public class SalesController : ControllerBase
             command.Parameters.Add("@UserId", SqlDbType.Int).Value = userId;
             command.Parameters.Add("@Reason", SqlDbType.NVarChar, 250).Value = reason;
             command.ExecuteNonQuery();
+            cacheService.InvalidateAll();
             return Ok(new { message = "Sale cancelled and stock restored." });
         }
         catch (SqlException ex) when (ex.Number == 50020) { return NotFound(new { message = ex.Message }); }
@@ -153,20 +158,20 @@ public class SalesController : ControllerBase
     // GET /api/sales?from=2026-12-01&to=2026-12-04
     // Sales history, newest first. Both dates are optional.
     [HttpGet]
-    public IActionResult History(DateTime? from, DateTime? to)
+    public async Task<IActionResult> History(DateTime? from, DateTime? to)
     {
         if (from.HasValue && to.HasValue && from.Value.Date > to.Value.Date)
             return BadRequest(new { message = "The 'from' date cannot be after the 'to' date." });
 
         List<object> sales = new List<object>();
 
-        Database database = new Database(configuration);
-        using SqlConnection connection = database.OpenConnection();
+        using SqlConnection connection = new SqlConnection(configuration.GetConnectionString("DefaultConnection"));
+        await connection.OpenAsync();
         using SqlCommand command = Database.Procedure(connection, "dbo.usp_Sale_GetAll");
         command.Parameters.Add("@FromDate", SqlDbType.Date).Value = from.HasValue ? (object)from.Value.Date : DBNull.Value;
         command.Parameters.Add("@ToDate", SqlDbType.Date).Value = to.HasValue ? (object)to.Value.Date : DBNull.Value;
-        using SqlDataReader reader = command.ExecuteReader();
-        while (reader.Read())
+        using SqlDataReader reader = await command.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
         {
             sales.Add(new
             {

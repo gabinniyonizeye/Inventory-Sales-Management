@@ -1,7 +1,11 @@
 using System.Data;
+using System.IO.Compression;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Caching.Memory;
 using InventorySalesManagement.Api.Security;
 using InventorySalesManagement.Api.Services;
 
@@ -37,14 +41,30 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 // The default configuration loads environment-specific settings for the current environment.
 // Controllers handle API requests. Swagger helps us test them.
 builder.Services.AddControllers();
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+});
+builder.Services.Configure<GzipCompressionProviderOptions>(options =>
+{
+    options.Level = CompressionLevel.Fastest;
+});
+builder.Services.Configure<BrotliCompressionProviderOptions>(options =>
+{
+    options.Level = CompressionLevel.Fastest;
+});
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 // Configure Gemini AI Settings from appsettings.json
 builder.Services.Configure<GeminiSettings>(builder.Configuration.GetSection("Gemini"));
 
-// Add AI Assistant services
+// Add AI Assistant and Security services
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<IDataCacheService, DataCacheService>();
 builder.Services.AddHttpClient(); // For Gemini API calls
+builder.Services.AddSingleton<ITotpService, TotpService>();
+builder.Services.AddSingleton<IMfaChallengeService, MfaChallengeService>();
 builder.Services.AddScoped<IAiSecurityPolicy, AiSecurityPolicy>();
 builder.Services.AddScoped<IAiContextBuilder, AiContextBuilder>();
 builder.Services.AddScoped<IAiAuditLogger, AiAuditLogger>();
@@ -88,33 +108,49 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
             return Task.CompletedTask;
         };
 
-        // Check the account is still active and still has the same role.
+        // Check the account is still active and still has the same role (cached briefly and invalidated on user updates).
         options.Events.OnValidatePrincipal = async context =>
         {
             string? id = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
             string? role = context.Principal?.FindFirstValue(ClaimTypes.Role);
-            string? connectionString = context.HttpContext.RequestServices
-                .GetRequiredService<IConfiguration>().GetConnectionString("DefaultConnection");
             bool valid = false;
 
-            if (int.TryParse(id, out int userId) && !string.IsNullOrWhiteSpace(connectionString))
+            if (int.TryParse(id, out int userId) && !string.IsNullOrEmpty(role))
             {
-                try
+                var cache = context.HttpContext.RequestServices.GetRequiredService<IMemoryCache>();
+                string cacheKey = $"user-auth:{userId}";
+                if (cache.TryGetValue<(bool IsActive, string Role)>(cacheKey, out var cachedUser))
                 {
-                    using SqlConnection connection = new SqlConnection(connectionString);
-                    using SqlCommand command = new SqlCommand("dbo.User_GetById", connection);
-                    command.CommandType = CommandType.StoredProcedure;
-                    command.Parameters.Add("@UserId", SqlDbType.Int).Value = userId;
-                    await connection.OpenAsync();
-                    using SqlDataReader reader = await command.ExecuteReaderAsync();
-                    if (await reader.ReadAsync())
-                    {
-                        valid = (bool)reader["IsActive"] && (string)reader["Role"] == role;
-                    }
+                    valid = cachedUser.IsActive && cachedUser.Role == role;
                 }
-                catch (SqlException)
+                else
                 {
-                    valid = false;
+                    string? connectionString = context.HttpContext.RequestServices
+                        .GetRequiredService<IConfiguration>().GetConnectionString("DefaultConnection");
+
+                    if (!string.IsNullOrWhiteSpace(connectionString))
+                    {
+                        try
+                        {
+                            using SqlConnection connection = new SqlConnection(connectionString);
+                            using SqlCommand command = new SqlCommand("dbo.User_GetById", connection);
+                            command.CommandType = CommandType.StoredProcedure;
+                            command.Parameters.Add("@UserId", SqlDbType.Int).Value = userId;
+                            await connection.OpenAsync();
+                            using SqlDataReader reader = await command.ExecuteReaderAsync();
+                            if (await reader.ReadAsync())
+                            {
+                                bool isActive = (bool)reader["IsActive"];
+                                string dbRole = (string)reader["Role"];
+                                cache.Set(cacheKey, (isActive, dbRole), TimeSpan.FromSeconds(15));
+                                valid = isActive && dbRole == role;
+                            }
+                        }
+                        catch (SqlException)
+                        {
+                            valid = false;
+                        }
+                    }
                 }
             }
 
@@ -123,24 +159,41 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     });
 builder.Services.AddAuthorization();
 
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
 var app = builder.Build();
-if (app.Environment.IsDevelopment())
+app.UseForwardedHeaders();
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger:Enabled"))
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+app.UseResponseCompression();
 app.UseHttpsRedirection();
 app.UseDefaultFiles();
-// Ask the browser to check for updated pages and styles on each visit.
-// This prevents an older screen from being mixed with a newer application.
+// Cache immutable third-party libraries (/lib/*) while keeping app pages and scripts fresh.
 app.UseStaticFiles(new StaticFileOptions
 {
     OnPrepareResponse = context =>
     {
-        context.Context.Response.Headers.CacheControl = "no-cache, no-store, must-revalidate";
+        if (context.Context.Request.Path.StartsWithSegments("/lib", StringComparison.OrdinalIgnoreCase))
+        {
+            context.Context.Response.Headers.CacheControl = "public, max-age=604800";
+        }
+        else
+        {
+            context.Context.Response.Headers.CacheControl = "no-cache, no-store, must-revalidate";
+        }
     }
 });
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 app.Run();
+
+public partial class Program { }

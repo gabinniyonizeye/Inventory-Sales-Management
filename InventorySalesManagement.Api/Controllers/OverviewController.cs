@@ -1,5 +1,6 @@
 using System.Data;
 using InventorySalesManagement.Api.Data;
+using InventorySalesManagement.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
@@ -11,73 +12,144 @@ namespace InventorySalesManagement.Api.Controllers;
 [Authorize]
 public class OverviewController : ControllerBase
 {
+    private static readonly TimeSpan ReadCacheTtl = TimeSpan.FromSeconds(10);
     private readonly IConfiguration configuration;
-    public OverviewController(IConfiguration configuration) { this.configuration = configuration; }
+    private readonly IDataCacheService cacheService;
+    private readonly ILogger<OverviewController> logger;
 
-    // Each SQL result row becomes an object with the same column names.
-    private static List<Dictionary<string, object?>> ReadRows(SqlDataReader reader)
+    public OverviewController(
+        IConfiguration configuration,
+        IDataCacheService cacheService,
+        ILogger<OverviewController> logger)
+    {
+        this.configuration = configuration;
+        this.cacheService = cacheService;
+        this.logger = logger;
+    }
+
+    private static async Task<List<Dictionary<string, object?>>> ReadRowsAsync(SqlDataReader reader)
     {
         List<Dictionary<string, object?>> rows = new List<Dictionary<string, object?>>();
-        while (reader.Read())
+        while (await reader.ReadAsync())
         {
             Dictionary<string, object?> row = new Dictionary<string, object?>();
             for (int i = 0; i < reader.FieldCount; i++)
-                row[reader.GetName(i)] = reader.IsDBNull(i) ? null : reader.GetValue(i);
+                row[reader.GetName(i)] = await reader.IsDBNullAsync(i) ? null : reader.GetValue(i);
             rows.Add(row);
         }
         return rows;
     }
 
     [HttpGet("dashboard")]
-    public IActionResult Dashboard()
+    public async Task<IActionResult> Dashboard()
     {
-        Database db = new Database(configuration);
-        using SqlConnection connection = db.OpenConnection();
-        using SqlCommand summary = Database.Procedure(connection, "dbo.usp_Dashboard_Summary");
-        using SqlDataReader reader = summary.ExecuteReader();
-        var today = ReadRows(reader);
-        reader.Close();
-        using SqlCommand alerts = Database.Procedure(connection, "dbo.usp_Dashboard_Alerts");
-        alerts.Parameters.Add("@NearExpiryDays", SqlDbType.Int).Value = 7;
-        using SqlDataReader alertsReader = alerts.ExecuteReader();
-        var low = ReadRows(alertsReader);
-        alertsReader.NextResult(); var near = ReadRows(alertsReader);
-        alertsReader.NextResult(); var expired = ReadRows(alertsReader);
-        return Ok(new { today, low, near, expired });
+        try
+        {
+            object payload = await cacheService.GetOrCreateAsync("overview:dashboard", ReadCacheTtl, async () =>
+            {
+                using SqlConnection connection = new SqlConnection(configuration.GetConnectionString("DefaultConnection"));
+                await connection.OpenAsync();
+                using SqlCommand summary = Database.Procedure(connection, "dbo.usp_Dashboard_Summary");
+                List<Dictionary<string, object?>> today;
+                using (SqlDataReader reader = await summary.ExecuteReaderAsync())
+                {
+                    today = await ReadRowsAsync(reader);
+                }
+
+                using SqlCommand alerts = Database.Procedure(connection, "dbo.usp_Dashboard_Alerts");
+                alerts.Parameters.Add("@NearExpiryDays", SqlDbType.Int).Value = 7;
+                using SqlDataReader alertsReader = await alerts.ExecuteReaderAsync();
+                var low = await ReadRowsAsync(alertsReader);
+                await alertsReader.NextResultAsync();
+                var near = await ReadRowsAsync(alertsReader);
+                await alertsReader.NextResultAsync();
+                var expired = await ReadRowsAsync(alertsReader);
+                return (object)new { today, low, near, expired };
+            });
+
+            return Ok(payload);
+        }
+        catch (SqlException ex)
+        {
+            logger.LogError(ex, "Database error loading dashboard overview.");
+            return StatusCode(500, new { message = "Could not load dashboard summary right now." });
+        }
     }
 
     [HttpGet("financial")]
     [Authorize(Roles = "Administrator")]
-    public IActionResult Financial()
+    public async Task<IActionResult> Financial()
     {
-        Database db = new Database(configuration);
-        using SqlConnection connection = db.OpenConnection();
-        using SqlCommand command = Database.Procedure(connection, "dbo.usp_Dashboard_FinancialSummary");
-        using SqlDataReader reader = command.ExecuteReader();
-        return Ok(ReadRows(reader));
+        try
+        {
+            var rows = await cacheService.GetOrCreateAsync("overview:financial", ReadCacheTtl, async () =>
+            {
+                using SqlConnection connection = new SqlConnection(configuration.GetConnectionString("DefaultConnection"));
+                await connection.OpenAsync();
+                using SqlCommand command = Database.Procedure(connection, "dbo.usp_Dashboard_FinancialSummary");
+                using SqlDataReader reader = await command.ExecuteReaderAsync();
+                return await ReadRowsAsync(reader);
+            });
+            return Ok(rows);
+        }
+        catch (SqlException ex)
+        {
+            logger.LogError(ex, "Database error loading financial overview.");
+            return StatusCode(500, new { message = "Could not load financial overview right now." });
+        }
     }
 
     [HttpGet("sales-report")]
-    public IActionResult SalesReport(DateTime? from, DateTime? to)
+    public async Task<IActionResult> SalesReport(DateTime? from, DateTime? to)
     {
-        if (from.HasValue && to.HasValue && from.Value.Date > to.Value.Date) return BadRequest(new { message = "Start date must not be after end date." });
-        Database db = new Database(configuration);
-        using SqlConnection connection = db.OpenConnection();
-        using SqlCommand command = Database.Procedure(connection, "dbo.usp_Report_Sales");
-        command.Parameters.Add("@FromDate", SqlDbType.Date).Value = (object?)from?.Date ?? DBNull.Value;
-        command.Parameters.Add("@ToDate", SqlDbType.Date).Value = (object?)to?.Date ?? DBNull.Value;
-        using SqlDataReader reader = command.ExecuteReader();
-        var days = ReadRows(reader); reader.NextResult(); var products = ReadRows(reader);
-        return Ok(new { days, products });
+        if (from.HasValue && to.HasValue && from.Value.Date > to.Value.Date)
+            return BadRequest(new { message = "Start date must not be after end date." });
+
+        string cacheKey = $"overview:sales-report:{from?.Date:yyyy-MM-dd}:{to?.Date:yyyy-MM-dd}";
+        try
+        {
+            object payload = await cacheService.GetOrCreateAsync(cacheKey, ReadCacheTtl, async () =>
+            {
+                using SqlConnection connection = new SqlConnection(configuration.GetConnectionString("DefaultConnection"));
+                await connection.OpenAsync();
+                using SqlCommand command = Database.Procedure(connection, "dbo.usp_Report_Sales");
+                command.Parameters.Add("@FromDate", SqlDbType.Date).Value = (object?)from?.Date ?? DBNull.Value;
+                command.Parameters.Add("@ToDate", SqlDbType.Date).Value = (object?)to?.Date ?? DBNull.Value;
+                using SqlDataReader reader = await command.ExecuteReaderAsync();
+                var days = await ReadRowsAsync(reader);
+                await reader.NextResultAsync();
+                var products = await ReadRowsAsync(reader);
+                return (object)new { days, products };
+            });
+
+            return Ok(payload);
+        }
+        catch (SqlException ex)
+        {
+            logger.LogError(ex, "Database error loading sales report.");
+            return StatusCode(500, new { message = "Could not load sales report right now." });
+        }
     }
 
     [HttpGet("inventory-report")]
-    public IActionResult InventoryReport()
+    public async Task<IActionResult> InventoryReport()
     {
-        Database db = new Database(configuration);
-        using SqlConnection connection = db.OpenConnection();
-        using SqlCommand command = Database.Procedure(connection, "dbo.usp_Report_Inventory");
-        using SqlDataReader reader = command.ExecuteReader();
-        return Ok(ReadRows(reader));
+        try
+        {
+            var rows = await cacheService.GetOrCreateAsync("overview:inventory-report", ReadCacheTtl, async () =>
+            {
+                using SqlConnection connection = new SqlConnection(configuration.GetConnectionString("DefaultConnection"));
+                await connection.OpenAsync();
+                using SqlCommand command = Database.Procedure(connection, "dbo.usp_Report_Inventory");
+                using SqlDataReader reader = await command.ExecuteReaderAsync();
+                return await ReadRowsAsync(reader);
+            });
+            return Ok(rows);
+        }
+        catch (SqlException ex)
+        {
+            logger.LogError(ex, "Database error loading inventory report.");
+            return StatusCode(500, new { message = "Could not load inventory report right now." });
+        }
     }
 }

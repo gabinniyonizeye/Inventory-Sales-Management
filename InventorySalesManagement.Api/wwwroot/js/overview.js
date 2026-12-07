@@ -39,11 +39,24 @@ async function loadOverview(user) {
       from: dashboardDate(-13),
       to: dashboardDate(0),
     });
-    const [summary, report, inventory] = await Promise.all([
+    const requests = [
       dashboardRequest("dashboard"),
       dashboardRequest("sales-report?" + query),
       dashboardRequest("inventory-report"),
-    ]);
+    ];
+    if (isAdmin) requests.push(dashboardRequest("financial"));
+
+    const results = await Promise.all(requests);
+    const summary = results[0];
+    const report = results[1];
+    const inventory = results[2];
+    const financialRows = isAdmin ? results[3] : null;
+
+    if (typeof window.setNavigationAlertCount === "function") {
+      window.setNavigationAlertCount(
+        summary.low.length + summary.near.length + summary.expired.length,
+      );
+    }
     const today = summary.today[0] || {};
     document.getElementById("today-sales").textContent = dashboardMoney(
       today.TotalAmount,
@@ -130,8 +143,8 @@ async function loadOverview(user) {
     document.getElementById("no-alerts").hidden = attention.length !== 0;
 
     if (isAdmin) {
-      const rows = await dashboardRequest("financial");
-      if (!rows.length)
+      const rows = financialRows;
+      if (!rows || !rows.length)
         throw new Error("Financial information is unavailable.");
       const item = rows[0],
         missing = Number(item.MissingCostItems) > 0;

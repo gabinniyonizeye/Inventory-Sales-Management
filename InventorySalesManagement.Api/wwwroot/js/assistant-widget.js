@@ -348,9 +348,11 @@
     sendQuestion(input.value);
   });
 
-  // Initial auth check so widget only renders for signed-in users
-  fetch('/api/auth/me')
-    .then(r => (r.ok ? r.json() : null))
+  // Initial auth check reuses the shared /api/auth/me promise when navigation.js is loaded.
+  const userPromise = typeof window.getCurrentUserOnce === 'function'
+    ? window.getCurrentUserOnce()
+    : fetch('/api/auth/me').then(r => (r.ok ? r.json() : null)).catch(() => null);
+  userPromise
     .then(user => applyAuthState(user))
     .catch(() => applyAuthState(null));
 })();

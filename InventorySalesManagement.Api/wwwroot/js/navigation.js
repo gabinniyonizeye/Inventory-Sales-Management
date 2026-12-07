@@ -20,8 +20,33 @@ header.innerHTML = `
   </nav>`;
 
 let navigationTimer;
-async function updateNavigation(user) {
-  // Show administrator links only to administrators; the API also checks roles.
+
+// Share a single /api/auth/me request across navigation, app, and assistant scripts on page load.
+window.getCurrentUserOnce = function (forceRefresh) {
+  if (forceRefresh || !window.__currentUserPromise) {
+    window.__currentUserPromise = fetch("/api/auth/me")
+      .then((response) => (response.ok ? response.json() : null))
+      .catch(() => null);
+  }
+  return window.__currentUserPromise;
+};
+
+window.clearCurrentUserCache = function () {
+  window.__currentUserPromise = null;
+};
+
+window.setNavigationAlertCount = function (count) {
+  const badge = document.getElementById("nav-alert-count");
+  if (!badge) return;
+  badge.textContent = count;
+  badge.hidden = !count;
+};
+
+function isOverviewPage() {
+  return location.pathname === "/" || location.pathname === "/index.html";
+}
+
+async function updateNavigation(user, options) {
   const menu = document.getElementById("main-navigation");
   const toggle = header.querySelector(".navbar-toggler");
   clearInterval(navigationTimer);
@@ -30,27 +55,37 @@ async function updateNavigation(user) {
   if (typeof window.syncAssistantWidget === "function") {
     window.syncAssistantWidget(user);
   }
-  if (!user) return;
+  if (!user) {
+    window.setNavigationAlertCount(0);
+    return;
+  }
   document.getElementById("nav-user").textContent =
     user.fullName + " · " + user.role;
   for (const element of header.querySelectorAll(".admin-only"))
     element.hidden = user.role !== "Administrator";
-  await refreshNavigationAlerts();
-  navigationTimer = setInterval(refreshNavigationAlerts, 30000);
+
+  // On the overview page, overview.js already fetches /api/overview/dashboard and updates the badge.
+  const skipAlertFetch = options && options.skipAlertFetch;
+  if (!skipAlertFetch && !isOverviewPage()) {
+    await refreshNavigationAlerts();
+  }
+  navigationTimer = setInterval(function () {
+    if (!isOverviewPage()) refreshNavigationAlerts();
+  }, 30000);
 }
+
 async function refreshNavigationAlerts() {
   try {
     const response = await fetch("/api/overview/dashboard");
     if (!response.ok) return;
     const data = await response.json();
     const count = data.low.length + data.near.length + data.expired.length;
-    const badge = document.getElementById("nav-alert-count");
-    badge.textContent = count;
-    badge.hidden = count === 0;
+    window.setNavigationAlertCount(count);
   } catch (_) {
     /* Keep navigation usable if the server is unavailable. */
   }
 }
+
 document
   .getElementById("nav-logout")
   .addEventListener("click", async function () {
@@ -58,19 +93,17 @@ document
       const response = await fetch("/api/auth/logout", { method: "POST" });
       if (!response.ok && response.status !== 401)
         throw new Error("Sign out failed.");
-      if (location.pathname === "/" || location.pathname === "/index.html") {
+      window.clearCurrentUserCache();
+      if (isOverviewPage()) {
         if (typeof showLogin === "function") showLogin();
       } else location.href = "/";
     } catch (_) {
       alert("Could not sign out. Please try again.");
     }
   });
+
 async function startNavigation() {
-  try {
-    const response = await fetch("/api/auth/me");
-    await updateNavigation(response.ok ? await response.json() : null);
-  } catch (_) {
-    await updateNavigation(null);
-  }
+  const user = await window.getCurrentUserOnce();
+  await updateNavigation(user, { skipAlertFetch: isOverviewPage() });
 }
 startNavigation();

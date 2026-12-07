@@ -2,6 +2,7 @@ using System.Data;
 using System.Security.Claims;
 using InventorySalesManagement.Api.Data;
 using InventorySalesManagement.Api.Models;
+using InventorySalesManagement.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
@@ -16,10 +17,12 @@ namespace InventorySalesManagement.Api.Controllers;
 public class BatchesController : ControllerBase
 {
     private readonly IConfiguration configuration;
+    private readonly IDataCacheService cacheService;
 
-    public BatchesController(IConfiguration configuration)
+    public BatchesController(IConfiguration configuration, IDataCacheService cacheService)
     {
         this.configuration = configuration;
+        this.cacheService = cacheService;
     }
 
     // GET /api/batches
@@ -88,6 +91,7 @@ public class BatchesController : ControllerBase
             command.Parameters.Add("@UserId", SqlDbType.Int).Value = userId;
             command.Parameters.Add("@Reason", SqlDbType.NVarChar, 250).Value = reason;
             command.ExecuteNonQuery();
+            cacheService.InvalidateAll();
             return Ok(new { message = "Batch cancelled and its stock removed." });
         }
         catch (SqlException ex) when (ex.Number == 50020) { return NotFound(new { message = ex.Message }); }

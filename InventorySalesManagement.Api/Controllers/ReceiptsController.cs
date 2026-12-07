@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Text.Json;
 using InventorySalesManagement.Api.Data;
 using InventorySalesManagement.Api.Models;
+using InventorySalesManagement.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
@@ -17,10 +18,12 @@ namespace InventorySalesManagement.Api.Controllers;
 public class ReceiptsController : ControllerBase
 {
     private readonly IConfiguration configuration;
+    private readonly IDataCacheService cacheService;
 
-    public ReceiptsController(IConfiguration configuration)
+    public ReceiptsController(IConfiguration configuration, IDataCacheService cacheService)
     {
         this.configuration = configuration;
+        this.cacheService = cacheService;
     }
 
     // GET /api/receipts/suppliers
@@ -167,6 +170,7 @@ public class ReceiptsController : ControllerBase
             if (reader.Read() && int.TryParse(reader[0].ToString(), out int newReceiptId))
 
             {
+                cacheService.InvalidateAll();
                 return CreatedAtAction(nameof(GetById), new { id = newReceiptId },
                     new { message = "Receipt created successfully.", receiptId = newReceiptId });
             }
@@ -240,6 +244,7 @@ public class ReceiptsController : ControllerBase
             command.Parameters.Add("@UserId", SqlDbType.Int).Value = userId;
             command.Parameters.Add("@Reason", SqlDbType.NVarChar, 250).Value = reason;
             command.ExecuteNonQuery();
+            cacheService.InvalidateAll();
             return Ok(new { message = "Receipt cancelled and its stock removed." });
         }
         catch (SqlException ex) when (ex.Number == 50020) { return NotFound(new { message = ex.Message }); }

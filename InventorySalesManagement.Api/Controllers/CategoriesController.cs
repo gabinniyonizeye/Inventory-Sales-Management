@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using InventorySalesManagement.Api.Models;
@@ -12,10 +12,12 @@ namespace InventorySalesManagement.Api.Controllers
     public class CategoriesController : ControllerBase
     {
         private readonly IConfiguration _configuration;
+        private readonly ILogger<CategoriesController> _logger;
 
-        public CategoriesController(IConfiguration configuration)
+        public CategoriesController(IConfiguration configuration, ILogger<CategoriesController> logger)
         {
             _configuration = configuration;
+            _logger = logger;
         }
 
         // 1. LIST (Everyone can view)
@@ -25,26 +27,34 @@ namespace InventorySalesManagement.Api.Controllers
             var categories = new List<Category>();
             string connectionString = _configuration.GetConnectionString("DefaultConnection")!;
 
-            using (SqlConnection conn = new SqlConnection(connectionString))
-            using (SqlCommand cmd = new SqlCommand("dbo.Category_GetAll", conn))
+            try
             {
-                cmd.CommandType = CommandType.StoredProcedure;
-                await conn.OpenAsync();
-                using (SqlDataReader reader = await cmd.ExecuteReaderAsync())
+                using (SqlConnection conn = new SqlConnection(connectionString))
+                using (SqlCommand cmd = new SqlCommand("dbo.Category_GetAll", conn))
                 {
-                    while (await reader.ReadAsync())
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    await conn.OpenAsync();
+                    using (SqlDataReader reader = await cmd.ExecuteReaderAsync())
                     {
-                        categories.Add(new Category
+                        while (await reader.ReadAsync())
                         {
-                            CategoryId = reader.GetInt32(reader.GetOrdinal("CategoryId")),
-                            CategoryName = reader.GetString(reader.GetOrdinal("CategoryName")),
-                            Description = reader.IsDBNull(reader.GetOrdinal("Description")) ? null : reader.GetString(reader.GetOrdinal("Description")),
-                            IsActive = reader.GetBoolean(reader.GetOrdinal("IsActive"))
-                        });
+                            categories.Add(new Category
+                            {
+                                CategoryId = reader.GetInt32(reader.GetOrdinal("CategoryId")),
+                                CategoryName = reader.GetString(reader.GetOrdinal("CategoryName")),
+                                Description = reader.IsDBNull(reader.GetOrdinal("Description")) ? null : reader.GetString(reader.GetOrdinal("Description")),
+                                IsActive = reader.GetBoolean(reader.GetOrdinal("IsActive"))
+                            });
+                        }
                     }
                 }
+                return Ok(categories);
             }
-            return Ok(categories);
+            catch (SqlException ex)
+            {
+                _logger.LogError(ex, "Database error loading categories.");
+                return StatusCode(500, new { message = "Could not load categories. Please try again." });
+            }
         }
 
         // 2. ADD (Admin only)

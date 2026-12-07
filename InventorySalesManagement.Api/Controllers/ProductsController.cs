@@ -1,7 +1,8 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using InventorySalesManagement.Api.Models;
+using InventorySalesManagement.Api.Services;
 using System.Data;
 
 namespace InventorySalesManagement.Api.Controllers
@@ -12,10 +13,14 @@ namespace InventorySalesManagement.Api.Controllers
     public class ProductsController : ControllerBase
     {
         private readonly IConfiguration _configuration;
+        private readonly IDataCacheService _cacheService;
+        private readonly ILogger<ProductsController> _logger;
 
-        public ProductsController(IConfiguration configuration)
+        public ProductsController(IConfiguration configuration, IDataCacheService cacheService, ILogger<ProductsController> logger)
         {
             _configuration = configuration;
+            _cacheService = cacheService;
+            _logger = logger;
         }
 
         // 1. LIST + SEARCH + STOCK CALCULATION (Everyone can view)
@@ -25,6 +30,28 @@ namespace InventorySalesManagement.Api.Controllers
             var products = new List<Product>();
             string connectionString = _configuration.GetConnectionString("DefaultConnection")!;
 
+            try
+            {
+                if (string.IsNullOrEmpty(search) && !categoryId.HasValue)
+                {
+                    var cached = await _cacheService.GetOrCreateAsync("products:all", TimeSpan.FromSeconds(10),
+                        () => QueryProductsAsync(connectionString, null, null));
+                    return Ok(cached);
+                }
+
+                products = await QueryProductsAsync(connectionString, search, categoryId);
+                return Ok(products);
+            }
+            catch (SqlException ex)
+            {
+                _logger.LogError(ex, "Database error loading products.");
+                return StatusCode(500, new { message = "Could not load products. Please try again." });
+            }
+        }
+
+        private static async Task<List<Product>> QueryProductsAsync(string connectionString, string? search, int? categoryId)
+        {
+            var products = new List<Product>();
             using (SqlConnection conn = new SqlConnection(connectionString))
             using (SqlCommand cmd = new SqlCommand("dbo.Product_GetAll", conn))
             {
@@ -52,7 +79,7 @@ namespace InventorySalesManagement.Api.Controllers
                     }
                 }
             }
-            return Ok(products);
+            return products;
         }
 
         // 2. ADD (Admin only)
@@ -81,6 +108,7 @@ namespace InventorySalesManagement.Api.Controllers
                 await conn.OpenAsync();
                 await cmd.ExecuteNonQueryAsync();
             }
+            _cacheService.InvalidateAll();
             return Ok("Product created successfully.");
         }
 
@@ -118,6 +146,7 @@ namespace InventorySalesManagement.Api.Controllers
                 await conn.OpenAsync();
                 await cmd.ExecuteNonQueryAsync();
             }
+            _cacheService.InvalidateAll();
             return Ok("Product updated successfully.");
         }
 
@@ -135,6 +164,7 @@ namespace InventorySalesManagement.Api.Controllers
                 int rows = await cmd.ExecuteNonQueryAsync();
                 if (rows == 0) return NotFound("Product not found.");
             }
+            _cacheService.InvalidateAll();
             return Ok("Product status updated successfully.");
         }
 
@@ -152,6 +182,7 @@ namespace InventorySalesManagement.Api.Controllers
                 command.Parameters.Add("@ProductId", SqlDbType.Int).Value = id;
                 await connection.OpenAsync();
                 await command.ExecuteNonQueryAsync();
+                _cacheService.InvalidateAll();
                 return Ok(new { message = "Product deleted." });
             }
             catch (SqlException ex) when (ex.Number == 50020)
