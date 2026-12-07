@@ -14,7 +14,6 @@ permissions:
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
   DOTNET_NOLOGO: "1"
-  SQL_SA_PASSWORD: "ExamCi!Sql2026Strong"
 
 jobs:
   build-and-test:
@@ -26,11 +25,11 @@ jobs:
         image: mcr.microsoft.com/mssql/server:2022-latest
         env:
           ACCEPT_EULA: "Y"
-          MSSQL_SA_PASSWORD: ${{ env.SQL_SA_PASSWORD }}
+          MSSQL_SA_PASSWORD: "ExamCi!Sql2026Strong"
         ports:
           - 1433:1433
         options: >-
-          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P ${{ env.SQL_SA_PASSWORD }} -C -Q 'SELECT 1' || /opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P ${{ env.SQL_SA_PASSWORD }} -Q 'SELECT 1'"
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P ExamCi!Sql2026Strong -C -Q 'SELECT 1' || /opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P ExamCi!Sql2026Strong -Q 'SELECT 1'"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 10
@@ -51,7 +50,7 @@ jobs:
 
       - name: Initialize SQL Server schema and sample data
         run: |
-          MASTER_CONN="Server=localhost,1433;Database=master;User Id=sa;Password=${{ env.SQL_SA_PASSWORD }};TrustServerCertificate=True;"
+          MASTER_CONN="Server=localhost,1433;Database=master;User Id=sa;Password=ExamCi!Sql2026Strong;TrustServerCertificate=True;"
           dotnet run --project ci/DbInit/DbInit.csproj --no-restore -- "$MASTER_CONN" "Database/InventorySalesDatabase"
 
       - name: Build Web API & Tests
@@ -59,7 +58,7 @@ jobs:
 
       - name: Run automated xUnit tests
         env:
-          ConnectionStrings__DefaultConnection: "Server=localhost,1433;Database=InventorySalesDB;User Id=sa;Password=${{ env.SQL_SA_PASSWORD }};TrustServerCertificate=True;"
+          ConnectionStrings__DefaultConnection: "Server=localhost,1433;Database=InventorySalesDB;User Id=sa;Password=ExamCi!Sql2026Strong;TrustServerCertificate=True;"
           Security__MfaChallengeKey: "ci-ephemeral-signing-key-for-automated-tests-only"
         run: dotnet test InventorySalesManagement.Api/InventorySalesManagement.Api.slnx -c Release --no-build --verbosity normal --logger "trx;LogFileName=test-results.trx"
 
@@ -100,22 +99,34 @@ jobs:
           build-args: |
             GIT_COMMIT_SHA=${{ github.sha }}
           tags: |
-            ghcr.io/${{ github.repository }}/inventory-sales-api:latest
-            ghcr.io/${{ github.repository }}/inventory-sales-api:${{ github.sha }}
+            ghcr.io/gabinniyonizeye/inventory-sales-management/inventory-sales-api:latest
+            ghcr.io/gabinniyonizeye/inventory-sales-management/inventory-sales-api:${{ github.sha }}
 
       - name: Trigger external deployment webhook (if configured)
-        if: ${{ secrets.DEPLOY_WEBHOOK_URL != '' }}
+        env:
+          DEPLOY_WEBHOOK_URL: ${{ secrets.DEPLOY_WEBHOOK_URL }}
         run: |
-          curl -fsSL -X POST "${{ secrets.DEPLOY_WEBHOOK_URL }}"
+          if [ -n "$DEPLOY_WEBHOOK_URL" ]; then
+            curl -fsSL -X POST "$DEPLOY_WEBHOOK_URL"
+            echo "Triggered Render deployment webhook."
+          else
+            echo "DEPLOY_WEBHOOK_URL secret not set; skipping webhook trigger."
+          fi
 
       - name: Verify deployed API commit version (if DEPLOYED_API_URL is set)
-        if: ${{ vars.DEPLOYED_API_URL != '' }}
+        env:
+          DEPLOYED_API_URL: ${{ vars.DEPLOYED_API_URL }}
         run: |
-          for i in $(seq 1 18); do
-            RESP=$(curl -fsSL "${{ vars.DEPLOYED_API_URL }}/api/version" || true)
+          if [ -z "$DEPLOYED_API_URL" ]; then
+            echo "DEPLOYED_API_URL variable not set; skipping live version poll."
+            exit 0
+          fi
+          TARGET="${DEPLOYED_API_URL%/}/api/version"
+          for i in $(seq 1 30); do
+            RESP=$(curl -fsSL "$TARGET" || true)
             echo "Attempt $i: $RESP"
             if echo "$RESP" | grep -q "${{ github.sha }}"; then
-              echo "Verified running commit ${{ github.sha }} on ${{ vars.DEPLOYED_API_URL }}"
+              echo "Verified running commit ${{ github.sha }} on $TARGET"
               exit 0
             fi
             sleep 10
