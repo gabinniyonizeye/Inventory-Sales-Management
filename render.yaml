@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: inventory-sales-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /api/version
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: Swagger__Enabled
+        value: "true"
+      - key: Gemini__Enabled
+        value: "true"
+      - key: ConnectionStrings__DefaultConnection
+        sync: false
+      - key: Security__MfaChallengeKey
+        generateValue: true

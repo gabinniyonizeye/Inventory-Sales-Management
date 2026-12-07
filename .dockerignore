@@ -1,0 +1,10 @@
+**/bin/
+**/obj/
+**/.vs/
+**/appsettings.Development.json
+*.docx
+perf/results/
+.git/
+InventorySalesManagement/
+ThursdayWEBAPI/
+InventorySalesManagementSystem/
