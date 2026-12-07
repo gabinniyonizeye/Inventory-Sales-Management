@@ -40,11 +40,13 @@ GO
 CREATE OR ALTER PROCEDURE dbo.StockReceipt_GetById @StockReceiptId int AS BEGIN SELECT r.*,s.SupplierName,u.FullName AS ReceivedByName FROM dbo.StockReceipts r JOIN dbo.Suppliers s ON s.SupplierId=r.SupplierId JOIN dbo.Users u ON u.UserId=r.ReceivedByUserId WHERE r.StockReceiptId=@StockReceiptId; SELECT b.*,p.ProductName FROM dbo.StockBatches b JOIN dbo.Products p ON p.ProductId=b.ProductId WHERE b.StockReceiptId=@StockReceiptId; END;
 GO
 CREATE OR ALTER PROCEDURE dbo.StockBatch_GetAll AS
-SELECT b.StockBatchId,b.StockReceiptId,b.ProductId,p.ProductName,s.SupplierName,b.QuantityReceived,b.QuantityRemaining,b.UnitCost,b.ExpiryDate,b.CreatedAt
+SELECT b.StockBatchId,b.StockReceiptId,b.ProductId,p.ProductName,s.SupplierName,b.QuantityReceived,b.QuantityRemaining,b.UnitCost,b.ExpiryDate,b.CreatedAt,
+       b.IsCancelled,b.CancelledAt,b.CancellationReason,u.FullName AS CancelledByName
 FROM dbo.StockBatches b
 JOIN dbo.Products p ON p.ProductId=b.ProductId
 JOIN dbo.StockReceipts r ON r.StockReceiptId=b.StockReceiptId
 JOIN dbo.Suppliers s ON s.SupplierId=r.SupplierId
+LEFT JOIN dbo.Users u ON u.UserId=b.CancelledByUserId
 ORDER BY CASE WHEN b.ExpiryDate IS NULL THEN 1 ELSE 0 END,b.ExpiryDate,b.StockBatchId;
 GO
 CREATE OR ALTER PROCEDURE dbo.StockBatch_GetByProduct @ProductId int AS SELECT * FROM dbo.StockBatches WHERE ProductId=@ProductId ORDER BY ExpiryDate,StockBatchId;

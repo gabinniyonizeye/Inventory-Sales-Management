@@ -26,10 +26,18 @@ async function request(path, options) {
 }
 
 function cell(row, text) { const td = document.createElement('td'); td.textContent = text; row.appendChild(td); }
-function editButton(row, action) {
+function editButton(row, action, deleteAction) {
   const td = document.createElement('td'); const button = document.createElement('button');
   button.type = 'button'; button.className = 'btn btn-sm btn-outline-primary'; button.textContent = 'Edit';
-  button.addEventListener('click', action); td.appendChild(button); row.appendChild(td);
+  button.addEventListener('click', action); td.appendChild(button);
+  const deleteButton = document.createElement('button');
+  deleteButton.type = 'button'; deleteButton.className = 'btn btn-sm btn-outline-danger ms-2'; deleteButton.textContent = 'Delete';
+  deleteButton.addEventListener('click', deleteAction); td.appendChild(deleteButton); row.appendChild(td);
+}
+async function removeRecord(path, id, name) {
+  if (!confirm('Permanently delete "' + name + '"? This cannot be undone.')) return;
+  try { await request(path + '/' + id, { method: 'DELETE' }); await load(); notice('Deleted successfully.', false); }
+  catch (error) { notice(error.message, true); }
 }
 function resetProduct() { productForm.reset(); productForm.elements.id.value = ''; productForm.elements.isActive.checked = true; document.getElementById('product-title').textContent = 'Add product'; }
 function resetCategory() { categoryForm.reset(); categoryForm.elements.id.value = ''; categoryForm.elements.isActive.checked = true; }
@@ -50,7 +58,7 @@ function renderProducts() {
       productForm.elements.unit.value = product.unit; productForm.elements.reorderLevel.value = product.reorderLevel;
       productForm.elements.isActive.checked = product.isActive; document.getElementById('product-title').textContent = 'Edit product';
       productForm.scrollIntoView();
-    }); else cell(row, '');
+    }, function () { removeRecord('products', product.productId, product.productName); }); else cell(row, '');
     body.appendChild(row);
   }
 }
@@ -63,7 +71,7 @@ function renderCategories() {
       categoryForm.elements.id.value = category.categoryId; categoryForm.elements.categoryName.value = category.categoryName;
       categoryForm.elements.description.value = category.description || ''; categoryForm.elements.isActive.checked = category.isActive;
       categoryForm.scrollIntoView();
-    }); else cell(row, '');
+    }, function () { removeRecord('categories', category.categoryId, category.categoryName); }); else cell(row, '');
     body.appendChild(row);
     if (category.isActive) { const option = document.createElement('option'); option.value = category.categoryId; option.textContent = category.categoryName; select.appendChild(option); }
   }

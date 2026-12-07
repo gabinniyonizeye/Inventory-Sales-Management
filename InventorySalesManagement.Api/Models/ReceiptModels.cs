@@ -53,6 +53,10 @@ public class BatchInfo
     public string? ExpiryDate { get; set; }
     public bool IsExpired { get; set; }
     public bool IsNearExpiry { get; set; }
+    public bool IsCancelled { get; set; }
+    public DateTime? CancelledAt { get; set; }
+    public string? CancelledByName { get; set; }
+    public string? CancellationReason { get; set; }
 }
 
 // Supplier info for dropdowns (active suppliers only).

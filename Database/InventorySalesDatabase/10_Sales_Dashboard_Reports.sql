@@ -1,4 +1,4 @@
-﻿/* 10_Sales_Dashboard_Reports.sql
+/* 10_Sales_Dashboard_Reports.sql
    Owner: Oscar - sales, dashboard alerts and reports.
    Run in SSMS against InventorySalesDB AFTER scripts 01, 02, 05, 07, 08 and 09.
    Safe to re-run (uses CREATE OR ALTER). */
@@ -30,6 +30,11 @@ BEGIN
             THROW 50001, N'Add at least one product to the sale.', 1;
 
         BEGIN TRANSACTION;
+        /* Coordinate stock changes with the Razor application and other stock operations. */
+        DECLARE @StockLock int;
+        EXEC @StockLock = sys.sp_getapplock @Resource='InventorySales.Stock', @LockMode='Exclusive', @LockOwner='Transaction', @LockTimeout=10000;
+        IF @StockLock < 0 THROW 50026, 'Unable to lock stock. Please try again.', 1;
+
 
         CREATE TABLE #Items (ProductId int PRIMARY KEY, Quantity int NOT NULL,
                              UnitPrice decimal(18,2) NOT NULL, ProductName nvarchar(150) NOT NULL);
@@ -107,6 +112,8 @@ AS
 BEGIN
     SET NOCOUNT ON;
     SELECT s.SaleId, s.SaleDate, u.FullName AS SoldBy, s.TotalAmount,
+           s.IsCancelled, s.CancelledAt, s.CancellationReason,
+           (SELECT FullName FROM dbo.Users WHERE UserId = s.CancelledByUserId) AS CancelledByName,
            (SELECT COUNT(*) FROM dbo.SaleItems si WHERE si.SaleId = s.SaleId) AS ItemCount
     FROM dbo.Sales s
     JOIN dbo.Users u ON u.UserId = s.SoldByUserId
@@ -120,7 +127,9 @@ CREATE OR ALTER PROCEDURE dbo.usp_Sale_GetDetails @SaleId int
 AS
 BEGIN
     SET NOCOUNT ON;
-    SELECT s.SaleId, s.SaleDate, u.FullName AS SoldBy, s.TotalAmount
+    SELECT s.SaleId, s.SaleDate, u.FullName AS SoldBy, s.TotalAmount,
+           s.IsCancelled, s.CancelledAt, s.CancellationReason,
+           (SELECT FullName FROM dbo.Users WHERE UserId = s.CancelledByUserId) AS CancelledByName
     FROM dbo.Sales s
     JOIN dbo.Users u ON u.UserId = s.SoldByUserId
     WHERE s.SaleId = @SaleId;
@@ -143,7 +152,7 @@ BEGIN
     DECLARE @Today date = CAST(GETDATE() AS date);
     SELECT COUNT(*) AS SalesCount, ISNULL(SUM(TotalAmount), 0) AS TotalAmount
     FROM dbo.Sales
-    WHERE SaleDate >= @Today AND SaleDate < DATEADD(day, 1, @Today);
+    WHERE IsCancelled = 0 AND SaleDate >= @Today AND SaleDate < DATEADD(day, 1, @Today);
 END
 GO
 
@@ -192,7 +201,7 @@ BEGIN
 
     SELECT CAST(SaleDate AS date) AS SaleDay, COUNT(*) AS SalesCount, SUM(TotalAmount) AS TotalAmount
     FROM dbo.Sales
-    WHERE SaleDate >= @FromDate AND SaleDate < DATEADD(day, 1, @ToDate)
+    WHERE IsCancelled = 0 AND SaleDate >= @FromDate AND SaleDate < DATEADD(day, 1, @ToDate)
     GROUP BY CAST(SaleDate AS date)
     ORDER BY SaleDay DESC;
 
@@ -200,7 +209,7 @@ BEGIN
     FROM dbo.SaleItems si
     JOIN dbo.Sales s ON s.SaleId = si.SaleId
     JOIN dbo.Products p ON p.ProductId = si.ProductId
-    WHERE s.SaleDate >= @FromDate AND s.SaleDate < DATEADD(day, 1, @ToDate)
+    WHERE s.IsCancelled = 0 AND s.SaleDate >= @FromDate AND s.SaleDate < DATEADD(day, 1, @ToDate)
     GROUP BY p.ProductName
     ORDER BY Revenue DESC;
 END

@@ -138,6 +138,27 @@ namespace InventorySalesManagement.Api.Controllers
             return Ok("Product status updated successfully.");
         }
 
+        // Only unused products can be removed; SQL Server protects related history.
+        [HttpDelete("{id:int}")]
+        [Authorize(Roles = "Administrator")]
+        public async Task<IActionResult> DeleteProduct(int id)
+        {
+            try
+            {
+                using SqlConnection connection = new SqlConnection(_configuration.GetConnectionString("DefaultConnection"));
+                using SqlCommand command = new SqlCommand("DELETE FROM dbo.Products WHERE ProductId = @Id", connection);
+                command.Parameters.Add("@Id", SqlDbType.Int).Value = id;
+                await connection.OpenAsync();
+                int rows = await command.ExecuteNonQueryAsync();
+                if (rows == 0) return NotFound(new { message = "Product not found." });
+                return Ok(new { message = "Product deleted." });
+            }
+            catch (SqlException ex) when (ex.Number == 547)
+            {
+                return Conflict(new { message = "This product has stock or sales history and cannot be deleted. Deactivate it instead." });
+            }
+        }
+
         private static async Task<bool> ActiveCategoryExists(string connectionString, int categoryId)
         {
             using SqlConnection connection = new SqlConnection(connectionString);

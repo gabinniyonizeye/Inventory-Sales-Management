@@ -194,7 +194,7 @@ public class ReceiptsController : ControllerBase
         {
             Database database = new Database(configuration);
             using SqlConnection connection = database.OpenConnection();
-            using SqlCommand command = new SqlCommand("SELECT r.StockReceiptId,r.ReceivedAt,r.Notes,s.SupplierName,u.FullName AS ReceivedByName FROM dbo.StockReceipts r JOIN dbo.Suppliers s ON s.SupplierId=r.SupplierId JOIN dbo.Users u ON u.UserId=r.ReceivedByUserId ORDER BY r.ReceivedAt DESC, r.StockReceiptId DESC", connection);
+            using SqlCommand command = new SqlCommand("SELECT r.StockReceiptId,r.ReceivedAt,r.Notes,s.SupplierName,u.FullName AS ReceivedByName,r.IsCancelled,r.CancelledAt,r.CancellationReason,c.FullName AS CancelledByName FROM dbo.StockReceipts r JOIN dbo.Suppliers s ON s.SupplierId=r.SupplierId JOIN dbo.Users u ON u.UserId=r.ReceivedByUserId LEFT JOIN dbo.Users c ON c.UserId=r.CancelledByUserId ORDER BY r.ReceivedAt DESC, r.StockReceiptId DESC", connection);
 
             using SqlDataReader reader = command.ExecuteReader();
             while (reader.Read())
@@ -205,7 +205,11 @@ public class ReceiptsController : ControllerBase
                     supplierName = Convert.ToString(reader["SupplierName"]),
                     receivedByName = Convert.ToString(reader["ReceivedByName"]),
                     receivedAt = Convert.ToDateTime(reader["ReceivedAt"]),
-                    notes = reader["Notes"] == DBNull.Value ? null : Convert.ToString(reader["Notes"])
+                    notes = reader["Notes"] == DBNull.Value ? null : Convert.ToString(reader["Notes"]),
+                    isCancelled = Convert.ToBoolean(reader["IsCancelled"]),
+                    cancelledAt = reader["CancelledAt"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(reader["CancelledAt"]),
+                    cancelledByName = reader["CancelledByName"] == DBNull.Value ? null : Convert.ToString(reader["CancelledByName"]),
+                    cancellationReason = reader["CancellationReason"] == DBNull.Value ? null : Convert.ToString(reader["CancellationReason"])
                 });
             }
 
@@ -215,6 +219,34 @@ public class ReceiptsController : ControllerBase
         {
             return StatusCode(500, new { message = "The database request failed. Please try again." });
         }
+    }
+
+    // Cancel an unused receipt; SQL checks and removes its stock atomically.
+    [HttpPost("{id:int}/cancel")]
+    public IActionResult Cancel(int id, CancelRecordRequest request)
+    {
+        if (id <= 0) return BadRequest(new { message = "Invalid receipt ID." });
+        string reason = request.Reason?.Trim() ?? "";
+        if (reason.Length == 0 || reason.Length > 250)
+            return BadRequest(new { message = "Enter a reason between 1 and 250 characters." });
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int userId))
+            return Unauthorized(new { message = "Please sign in again." });
+
+        try
+        {
+            using SqlConnection connection = new Database(configuration).OpenConnection();
+            using SqlCommand command = Database.Procedure(connection, "dbo.usp_CancelStockReceipt");
+            command.Parameters.Add("@StockReceiptId", SqlDbType.Int).Value = id;
+            command.Parameters.Add("@UserId", SqlDbType.Int).Value = userId;
+            command.Parameters.Add("@Reason", SqlDbType.NVarChar, 250).Value = reason;
+            command.ExecuteNonQuery();
+            return Ok(new { message = "Receipt cancelled and its stock removed." });
+        }
+        catch (SqlException ex) when (ex.Number == 50020) { return NotFound(new { message = ex.Message }); }
+        catch (SqlException ex) when (ex.Number == 50021 || ex.Number == 50025) { return Conflict(new { message = ex.Message }); }
+        catch (SqlException ex) when (ex.Number == 50022) { return BadRequest(new { message = ex.Message }); }
+        catch (SqlException ex) when (ex.Number == 50023) { return StatusCode(403, new { message = ex.Message }); }
+        catch (SqlException) { return StatusCode(500, new { message = "The receipt could not be cancelled." }); }
     }
 
     // GET /api/receipts/{id}

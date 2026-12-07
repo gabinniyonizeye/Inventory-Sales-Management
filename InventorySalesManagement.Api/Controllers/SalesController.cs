@@ -8,6 +8,11 @@ using Microsoft.Data.SqlClient;
 
 namespace InventorySalesManagement.Api.Controllers;
 
+public class CancelRecordRequest
+{
+    public string Reason { get; set; } = "";
+}
+
 // Sales feature: record a sale, list past sales and show one sale.
 // Both roles (Administrator and Sales Staff) may use it, so [Authorize] has no role.
 [ApiController]
@@ -116,6 +121,35 @@ public class SalesController : ControllerBase
         }
     }
 
+    // Cancel a sale and restore its allocated stock in one database transaction.
+    [HttpPost("{id:int}/cancel")]
+    [Authorize(Roles = "Administrator")]
+    public IActionResult Cancel(int id, CancelRecordRequest request)
+    {
+        if (id <= 0) return BadRequest(new { message = "Invalid sale ID." });
+        string reason = request.Reason?.Trim() ?? "";
+        if (reason.Length == 0 || reason.Length > 250)
+            return BadRequest(new { message = "Enter a reason between 1 and 250 characters." });
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int userId))
+            return Unauthorized(new { message = "Please sign in again." });
+
+        try
+        {
+            using SqlConnection connection = new Database(configuration).OpenConnection();
+            using SqlCommand command = Database.Procedure(connection, "dbo.usp_CancelSale");
+            command.Parameters.Add("@SaleId", SqlDbType.Int).Value = id;
+            command.Parameters.Add("@UserId", SqlDbType.Int).Value = userId;
+            command.Parameters.Add("@Reason", SqlDbType.NVarChar, 250).Value = reason;
+            command.ExecuteNonQuery();
+            return Ok(new { message = "Sale cancelled and stock restored." });
+        }
+        catch (SqlException ex) when (ex.Number == 50020) { return NotFound(new { message = ex.Message }); }
+        catch (SqlException ex) when (ex.Number == 50021 || ex.Number == 50024) { return Conflict(new { message = ex.Message }); }
+        catch (SqlException ex) when (ex.Number == 50022) { return BadRequest(new { message = ex.Message }); }
+        catch (SqlException ex) when (ex.Number == 50023) { return StatusCode(403, new { message = ex.Message }); }
+        catch (SqlException) { return StatusCode(500, new { message = "The sale could not be cancelled." }); }
+    }
+
     // GET /api/sales?from=2026-12-01&to=2026-12-04
     // Sales history, newest first. Both dates are optional.
     [HttpGet]
@@ -140,7 +174,11 @@ public class SalesController : ControllerBase
                 saleDate = (DateTime)reader["SaleDate"],
                 soldBy = Convert.ToString(reader["SoldBy"]),
                 totalAmount = Convert.ToDecimal(reader["TotalAmount"]),
-                itemCount = Convert.ToInt32(reader["ItemCount"])
+                itemCount = Convert.ToInt32(reader["ItemCount"]),
+                isCancelled = Convert.ToBoolean(reader["IsCancelled"]),
+                cancelledAt = reader["CancelledAt"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(reader["CancelledAt"]),
+                cancelledByName = reader["CancelledByName"] == DBNull.Value ? null : Convert.ToString(reader["CancelledByName"]),
+                cancellationReason = reader["CancellationReason"] == DBNull.Value ? null : Convert.ToString(reader["CancellationReason"])
             });
         }
         return Ok(sales);

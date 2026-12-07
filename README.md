@@ -15,6 +15,7 @@ A web application for small and medium businesses to manage products, suppliers,
 - Record stock receipts with multiple batches, purchase costs and optional expiry dates.
 - View stock levels, low-stock alerts and expiry information.
 - Record sales, track the batches used and review sales history and reports.
+- Administrators can delete unused catalogue records and cancel eligible sales, receipts and stock batches while keeping transaction history.
 - View a business dashboard with an administrator-only financial estimate.
 - Ask the AI assistant questions using information available to the signed-in role.
 - Choose a sales-report period and use the browser print dialog to save the report as a PDF.
@@ -33,7 +34,7 @@ The financial overview is an estimate based on recorded sales, sold stock costs 
 
 1. Install the .NET 10 SDK, Visual Studio, SQL Server or SQL Server LocalDB, and SSMS.
 2. Open SSMS and connect to your SQL Server instance.
-3. Follow [`Database/InventorySalesDatabase/README.md`](Database/InventorySalesDatabase/README.md) to create a fresh `InventorySalesDB` and run the scripts in the specified order, including `12_SupplierSaveOutput.sql` and `10_AiAssistant_Audit_Table.sql`. The optional sample-data script adds example records.
+3. Follow [`Database/InventorySalesDatabase/README.md`](Database/InventorySalesDatabase/README.md) to create a fresh `InventorySalesDB` and run the scripts in the specified order, including `13_CancelTransactions.sql` and `14_CancelStockBatch.sql`. The optional sample-data script adds example records.
 4. Each computer needs its own database setup. Cloning this repository downloads the SQL scripts but does not create or update the database automatically.
 
 ## Run the Web API application
@@ -49,6 +50,8 @@ The financial overview is an estimate based on recorded sales, sold stock costs 
 4. Open the address displayed by Visual Studio for the application interface. Add `/swagger` to that address to explore the API while running in Development. Sign in to the application first for authenticated API requests in the same browser session.
 
 Keep local configuration files and real connection secrets out of GitHub.
+
+For an existing database, run `13_CancelTransactions.sql` followed by `14_CancelStockBatch.sql` in SSMS before using the latest API. Cancelling an eligible sale restores its recorded stock allocations and removes it from sales totals. Receipts and individual batches can be cancelled only while their affected stock has not been used or changed. Each cancellation records its reason, time and administrator.
 
 ## AI assistant
 

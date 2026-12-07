@@ -348,7 +348,7 @@ public class AiContextBuilder : IAiContextBuilder
                 (SELECT COUNT(*) FROM dbo.SaleItems si WHERE si.SaleId = s.SaleId) AS LineCount,
                 (SELECT ISNULL(SUM(si.Quantity), 0) FROM dbo.SaleItems si WHERE si.SaleId = s.SaleId) AS TotalUnits
             FROM dbo.Sales s
-            WHERE s.SoldByUserId = @UserId
+            WHERE s.IsCancelled = 0 AND s.SoldByUserId = @UserId
               AND s.SaleDate >= DATEADD(DAY, -30, GETDATE())
             ORDER BY s.SaleDate DESC, s.SaleId DESC
             """, connection);
@@ -371,10 +371,10 @@ public class AiContextBuilder : IAiContextBuilder
         await using var cmd = new SqlCommand("""
             DECLARE @Today date = CAST(GETDATE() AS date);
             SELECT
-                (SELECT COUNT(*) FROM dbo.Sales WHERE SaleDate >= @Today AND SaleDate < DATEADD(DAY, 1, @Today)) AS TodayCount,
-                (SELECT ISNULL(SUM(TotalAmount), 0) FROM dbo.Sales WHERE SaleDate >= @Today AND SaleDate < DATEADD(DAY, 1, @Today)) AS TodayRevenue,
-                (SELECT COUNT(*) FROM dbo.Sales WHERE SaleDate >= DATEADD(DAY, -30, GETDATE())) AS Last30Count,
-                (SELECT ISNULL(SUM(TotalAmount), 0) FROM dbo.Sales WHERE SaleDate >= DATEADD(DAY, -30, GETDATE())) AS Last30Revenue
+                (SELECT COUNT(*) FROM dbo.Sales WHERE IsCancelled = 0 AND SaleDate >= @Today AND SaleDate < DATEADD(DAY, 1, @Today)) AS TodayCount,
+                (SELECT ISNULL(SUM(TotalAmount), 0) FROM dbo.Sales WHERE IsCancelled = 0 AND SaleDate >= @Today AND SaleDate < DATEADD(DAY, 1, @Today)) AS TodayRevenue,
+                (SELECT COUNT(*) FROM dbo.Sales WHERE IsCancelled = 0 AND SaleDate >= DATEADD(DAY, -30, GETDATE())) AS Last30Count,
+                (SELECT ISNULL(SUM(TotalAmount), 0) FROM dbo.Sales WHERE IsCancelled = 0 AND SaleDate >= DATEADD(DAY, -30, GETDATE())) AS Last30Revenue
             """, connection);
         await using var reader = await cmd.ExecuteReaderAsync();
         if (await reader.ReadAsync())

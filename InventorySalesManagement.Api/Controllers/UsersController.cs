@@ -81,4 +81,30 @@ public class UsersController : ControllerBase
         command.ExecuteNonQuery();
         return NoContent();
     }
+
+    // Existing sales, receipts and cancellation records protect their user via foreign keys.
+    [HttpDelete("{id:int}")]
+    public IActionResult Delete(int id)
+    {
+        if (id <= 0) return BadRequest(new { message = "Invalid user ID." });
+        if (User.FindFirstValue(ClaimTypes.NameIdentifier) == id.ToString())
+            return BadRequest(new { message = "You cannot delete your own account." });
+
+        try
+        {
+            using SqlConnection connection = new Database(configuration).OpenConnection();
+            using SqlCommand command = new SqlCommand("DELETE FROM dbo.Users WHERE UserId = @UserId", connection);
+            command.Parameters.Add("@UserId", SqlDbType.Int).Value = id;
+            if (command.ExecuteNonQuery() == 0) return NotFound(new { message = "User not found." });
+            return Ok(new { message = "User deleted." });
+        }
+        catch (SqlException ex) when (ex.Number == 547)
+        {
+            return Conflict(new { message = "This user is linked to existing records and cannot be deleted. You can deactivate the account instead." });
+        }
+        catch (SqlException)
+        {
+            return StatusCode(500, new { message = "The user could not be deleted. Please try again." });
+        }
+    }
 }

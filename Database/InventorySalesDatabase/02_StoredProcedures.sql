@@ -46,7 +46,7 @@ BEGIN
  END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK; THROW; END CATCH;
 END;
 GO
-CREATE OR ALTER PROCEDURE dbo.Sale_GetAll @FromDate date=NULL,@ToDate date=NULL AS SELECT * FROM dbo.Sales WHERE (@FromDate IS NULL OR SaleDate>=@FromDate) AND (@ToDate IS NULL OR SaleDate<DATEADD(day,1,@ToDate)) ORDER BY SaleDate DESC;
+CREATE OR ALTER PROCEDURE dbo.Sale_GetAll @FromDate date=NULL,@ToDate date=NULL AS SELECT * FROM dbo.Sales WHERE IsCancelled=0 AND (@FromDate IS NULL OR SaleDate>=@FromDate) AND (@ToDate IS NULL OR SaleDate<DATEADD(day,1,@ToDate)) ORDER BY SaleDate DESC;
 GO
 CREATE OR ALTER PROCEDURE dbo.Sale_GetById @SaleId int AS BEGIN SELECT * FROM dbo.Sales WHERE SaleId=@SaleId; SELECT i.*,p.ProductName FROM dbo.SaleItems i JOIN dbo.Products p ON p.ProductId=i.ProductId WHERE i.SaleId=@SaleId; END;
 GO
@@ -60,5 +60,5 @@ CREATE OR ALTER PROCEDURE dbo.Report_GetSalesByDate @FromDate date,@ToDate date 
 GO
 CREATE OR ALTER PROCEDURE dbo.Report_GetInventory AS EXEC dbo.Product_GetAll;
 GO
-CREATE OR ALTER PROCEDURE dbo.Dashboard_GetSummary AS SELECT COALESCE(SUM(TotalAmount),0) TodaySales,COUNT(*) TodaySaleCount FROM dbo.Sales WHERE SaleDate>=CONVERT(date,GETDATE()) AND SaleDate<DATEADD(day,1,CONVERT(date,GETDATE()));
+CREATE OR ALTER PROCEDURE dbo.Dashboard_GetSummary AS SELECT COALESCE(SUM(TotalAmount),0) TodaySales,COUNT(*) TodaySaleCount FROM dbo.Sales WHERE IsCancelled=0 AND SaleDate>=CONVERT(date,GETDATE()) AND SaleDate<DATEADD(day,1,CONVERT(date,GETDATE()));
 GO

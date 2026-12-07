@@ -1,5 +1,6 @@
 const form = document.getElementById("user-form");
 const message = document.getElementById("message");
+let currentUser;
 function notice(text, error) {
   message.textContent = text;
   message.className = error ? "alert alert-danger" : "alert alert-success";
@@ -69,6 +70,26 @@ async function load() {
       document.getElementById("form-title").textContent = "Edit user";
     });
     td.appendChild(button);
+    if (String(user.userId) !== String(currentUser.userId)) {
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.className = "btn btn-sm btn-outline-danger ms-2";
+      deleteButton.textContent = "Delete";
+      deleteButton.addEventListener("click", async function () {
+        if (!window.confirm("Permanently delete user '" + user.userName + "'? Users linked to records cannot be deleted.")) return;
+        deleteButton.disabled = true;
+        try {
+          await api("users/" + user.userId, { method: "DELETE" });
+          if (form.elements.id.value === String(user.userId)) reset();
+          await load();
+          notice("User deleted.", false);
+        } catch (error) {
+          deleteButton.disabled = false;
+          notice(error.message, true);
+        }
+      });
+      td.appendChild(deleteButton);
+    }
     row.appendChild(td);
     body.appendChild(row);
   }
@@ -99,7 +120,11 @@ form.addEventListener("submit", async function (e) {
   }
 });
 document.getElementById("reset").addEventListener("click", reset);
-load().catch((error) => {
+async function start() {
+  currentUser = await api("auth/me");
+  await load();
+}
+start().catch((error) => {
   form.hidden = true;
   notice(error.message, true);
 });

@@ -44,6 +44,7 @@ function button(row, label, action) {
   b.addEventListener("click", action);
   td.appendChild(b);
   row.appendChild(td);
+  return td;
 }
 function selectOptions(select, rows, id, name) {
   select.replaceChildren();
@@ -71,8 +72,34 @@ async function loadBatches() {
     cell(row, batch.expiryDate || "No expiry");
     cell(
       row,
-      batch.isExpired ? "Expired" : batch.isNearExpiry ? "Near expiry" : "OK",
+      batch.isCancelled ? "Cancelled" : batch.isExpired ? "Expired" : batch.isNearExpiry ? "Near expiry" : "OK",
     );
+    const actions = document.createElement("td");
+    if (batch.isCancelled) {
+      const info = document.createElement("small");
+      const when = batch.cancelledAt ? String(batch.cancelledAt).replace("T", " ").slice(0, 16) : "";
+      info.textContent = "Cancelled by " + (batch.cancelledByName || "administrator") + (when ? " on " + when : "") + ": " + (batch.cancellationReason || "No reason provided");
+      actions.appendChild(info);
+    } else if (user.role === "Administrator") {
+      const cancel = document.createElement("button");
+      cancel.type = "button";
+      cancel.className = "btn btn-sm btn-outline-danger";
+      cancel.textContent = "Cancel batch";
+      cancel.addEventListener("click", async function () {
+        const reason = window.prompt("Why are you cancelling batch #" + batch.stockBatchId + "? (Required, up to 250 characters)");
+        if (reason === null) return;
+        if (!reason.trim() || reason.trim().length > 250) { notify("Enter a reason between 1 and 250 characters.", true); return; }
+        if (!window.confirm("Cancel this batch? Only untouched batches can be cancelled.")) return;
+        cancel.disabled = true;
+        try {
+          await api("batches/" + batch.stockBatchId + "/cancel", "POST", { reason: reason.trim() });
+          await loadBatches();
+          notify("Batch cancelled and its stock removed.", false);
+        } catch (error) { cancel.disabled = false; notify(error.message, true); }
+      });
+      actions.appendChild(cancel);
+    }
+    row.appendChild(actions);
     body.appendChild(row);
   }
 }
@@ -87,7 +114,7 @@ function renderSuppliers() {
     cell(row, s.phone);
     cell(row, s.email);
     cell(row, s.isActive ? "Active" : "Inactive");
-    button(row, "Edit", function () {
+    const actions = button(row, "Edit", function () {
       const f = document.getElementById("supplier-form");
       f.elements.id.value = s.supplierId;
       f.elements.supplierName.value = s.supplierName;
@@ -96,6 +123,29 @@ function renderSuppliers() {
       f.elements.address.value = s.address || "";
       f.elements.isActive.checked = s.isActive;
     });
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.className = "btn btn-sm btn-outline-danger ms-2";
+    deleteButton.textContent = "Delete";
+    deleteButton.addEventListener("click", async function () {
+      if (!window.confirm("Permanently delete supplier '" + s.supplierName + "'? Suppliers linked to records cannot be deleted.")) return;
+      deleteButton.disabled = true;
+      try {
+        await api("suppliers/" + s.supplierId, "DELETE");
+        const form = document.getElementById("supplier-form");
+        if (form.elements.id.value === String(s.supplierId)) {
+          form.reset();
+          form.elements.id.value = "";
+          form.elements.isActive.checked = true;
+        }
+        await loadSuppliers();
+        notify("Supplier deleted.", false);
+      } catch (error) {
+        deleteButton.disabled = false;
+        notify(error.message, true);
+      }
+    });
+    actions.appendChild(deleteButton);
     body.appendChild(row);
   }
 }
@@ -145,9 +195,9 @@ async function loadReceipts() {
   for (const r of rows) {
     const row = document.createElement("tr");
     cell(row, String(r.receivedAt).replace("T", " ").slice(0, 16));
-    cell(row, r.supplierName);
+    cell(row, r.supplierName + (r.isCancelled ? " (Cancelled)" : ""));
     cell(row, r.receivedByName);
-    button(row, "Details", async function () {
+    const actions = button(row, "Details", async function () {
       try {
         const data = await api("receipts/" + r.stockReceiptId);
         const box = document.getElementById("receipt-detail");
@@ -175,6 +225,33 @@ async function loadReceipts() {
         notify(e.message, true);
       }
     });
+    if (r.isCancelled) {
+      const info = document.createElement("small");
+      info.className = "d-block text-secondary mt-1";
+      const when = r.cancelledAt ? String(r.cancelledAt).replace("T", " ").slice(0, 16) : "";
+      info.textContent = "Cancelled by " + (r.cancelledByName || "administrator") + (when ? " on " + when : "") + ": " + (r.cancellationReason || "No reason provided");
+      actions.appendChild(info);
+    } else {
+      const cancel = document.createElement("button");
+      cancel.type = "button";
+      cancel.className = "btn btn-sm btn-outline-danger ms-2";
+      cancel.textContent = "Cancel receipt";
+      cancel.addEventListener("click", async function () {
+        const reason = window.prompt("Why are you cancelling receipt #" + r.stockReceiptId + "? (Required, up to 250 characters)");
+        if (reason === null) return;
+        if (!reason.trim() || reason.trim().length > 250) { notify("Enter a reason between 1 and 250 characters.", true); return; }
+        if (!window.confirm("Cancel receipt #" + r.stockReceiptId + "? Its received stock will be removed. Receipts with stock used by sales cannot be cancelled.")) return;
+        cancel.disabled = true;
+        try {
+          await api("receipts/" + r.stockReceiptId + "/cancel", "POST", { reason: reason.trim() });
+          await loadReceipts();
+          await loadBatches();
+          document.getElementById("receipt-detail").replaceChildren();
+          notify("Receipt cancelled and its stock removed.", false);
+        } catch (error) { cancel.disabled = false; notify(error.message, true); }
+      });
+      actions.appendChild(cancel);
+    }
     body.appendChild(row);
   }
 }

@@ -259,6 +259,33 @@ public class SuppliersController : ControllerBase
         }
     }
 
+    // Delete only suppliers without linked receipts or other dependent records.
+    [HttpDelete("{id:int}")]
+    public IActionResult Delete(int id)
+    {
+        if (id <= 0)
+            return BadRequest(new { message = "Invalid supplier ID." });
+
+        try
+        {
+            using SqlConnection connection = new Database(configuration).OpenConnection();
+            using SqlCommand command = new SqlCommand("DELETE FROM dbo.Suppliers WHERE SupplierId = @SupplierId", connection);
+            command.Parameters.Add("@SupplierId", SqlDbType.Int).Value = id;
+            if (command.ExecuteNonQuery() == 0)
+                return NotFound(new { message = "Supplier not found." });
+
+            return Ok(new { message = "Supplier deleted." });
+        }
+        catch (SqlException ex) when (ex.Number == 547)
+        {
+            return Conflict(new { message = "This supplier is linked to existing records and cannot be deleted. You can deactivate it instead." });
+        }
+        catch (SqlException)
+        {
+            return StatusCode(500, new { message = "The supplier could not be deleted. Please try again." });
+        }
+    }
+
     private bool IsValidEmail(string email)
     {
         try

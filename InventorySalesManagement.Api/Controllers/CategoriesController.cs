@@ -113,6 +113,27 @@ namespace InventorySalesManagement.Api.Controllers
             return Ok("Category updated successfully.");
         }
 
+        // Delete only categories that are not referenced by products.
+        [HttpDelete("{id:int}")]
+        [Authorize(Roles = "Administrator")]
+        public async Task<IActionResult> DeleteCategory(int id)
+        {
+            try
+            {
+                using SqlConnection connection = new SqlConnection(_configuration.GetConnectionString("DefaultConnection"));
+                using SqlCommand command = new SqlCommand("DELETE FROM dbo.Categories WHERE CategoryId = @Id", connection);
+                command.Parameters.Add("@Id", SqlDbType.Int).Value = id;
+                await connection.OpenAsync();
+                int rows = await command.ExecuteNonQueryAsync();
+                if (rows == 0) return NotFound(new { message = "Category not found." });
+                return Ok(new { message = "Category deleted." });
+            }
+            catch (SqlException ex) when (ex.Number == 547)
+            {
+                return Conflict(new { message = "This category contains products and cannot be deleted. Move its products or deactivate the category instead." });
+            }
+        }
+
         // 4. ACTIVATE / DEACTIVATE (Admin only)
         [HttpPut("{id}/toggle")]
         [Authorize(Roles = "Administrator")]
