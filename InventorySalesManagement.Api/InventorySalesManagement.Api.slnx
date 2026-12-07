@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="InventorySalesManagement.Api.csproj" />
+  <Project Path="../InventorySalesManagement.Api.Tests/InventorySalesManagement.Api.Tests.csproj" />
 </Solution>
