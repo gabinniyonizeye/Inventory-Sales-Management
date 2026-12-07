@@ -138,24 +138,37 @@ namespace InventorySalesManagement.Api.Controllers
             return Ok("Product status updated successfully.");
         }
 
-        // Only unused products can be removed; SQL Server protects related history.
+        // Delete the product and its related history in one database transaction.
         [HttpDelete("{id:int}")]
         [Authorize(Roles = "Administrator")]
         public async Task<IActionResult> DeleteProduct(int id)
         {
+            if (id <= 0) return BadRequest(new { message = "Invalid product ID." });
             try
             {
                 using SqlConnection connection = new SqlConnection(_configuration.GetConnectionString("DefaultConnection"));
-                using SqlCommand command = new SqlCommand("DELETE FROM dbo.Products WHERE ProductId = @Id", connection);
-                command.Parameters.Add("@Id", SqlDbType.Int).Value = id;
+                using SqlCommand command = new SqlCommand("dbo.Product_DeleteWithHistory", connection);
+                command.CommandType = CommandType.StoredProcedure;
+                command.Parameters.Add("@ProductId", SqlDbType.Int).Value = id;
                 await connection.OpenAsync();
-                int rows = await command.ExecuteNonQueryAsync();
-                if (rows == 0) return NotFound(new { message = "Product not found." });
+                await command.ExecuteNonQueryAsync();
                 return Ok(new { message = "Product deleted." });
             }
-            catch (SqlException ex) when (ex.Number == 547)
+            catch (SqlException ex) when (ex.Number == 50020)
             {
-                return Conflict(new { message = "This product has stock or sales history and cannot be deleted. Deactivate it instead." });
+                return NotFound(new { message = "Product not found." });
+            }
+            catch (SqlException ex) when (ex.Number == 50026)
+            {
+                return Conflict(new { message = "Stock is being updated. Please try again." });
+            }
+            catch (SqlException ex) when (ex.Number == 50028)
+            {
+                return Conflict(new { message = "This product has inconsistent stock records and cannot be deleted automatically." });
+            }
+            catch (SqlException)
+            {
+                return StatusCode(500, new { message = "The product could not be deleted. Please try again." });
             }
         }
 

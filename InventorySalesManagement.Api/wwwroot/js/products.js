@@ -35,8 +35,14 @@ function editButton(row, action, deleteAction) {
   deleteButton.addEventListener('click', deleteAction); td.appendChild(deleteButton); row.appendChild(td);
 }
 async function removeRecord(path, id, name) {
-  if (!confirm('Permanently delete "' + name + '"? This cannot be undone.')) return;
-  try { await request(path + '/' + id, { method: 'DELETE' }); await load(); notice('Deleted successfully.', false); }
+  let warning = 'Permanently delete "' + name + '"? This cannot be undone.';
+  if (path === 'products') {
+    warning = 'Permanently delete product "' + name + '"?\n\n' +
+      'Its stock batches and sale lines will be deleted. Sales containing other products will have their totals recalculated, and historical reports will change. ' +
+      'Sales and receipts left empty will also be deleted. This cannot be undone.';
+  }
+  if (!confirm(warning)) return;
+  try { await request(path + '/' + id, { method: 'DELETE' }); if (path === 'products') resetProduct(); await load(); notice('Deleted successfully.', false); }
   catch (error) { notice(error.message, true); }
 }
 function resetProduct() { productForm.reset(); productForm.elements.id.value = ''; productForm.elements.isActive.checked = true; document.getElementById('product-title').textContent = 'Add product'; }
