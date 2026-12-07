@@ -48,6 +48,7 @@ async function load() {
       user.userName,
       user.role,
       user.isActive ? "Active" : "Inactive",
+      user.totpEnabled ? "Enrolled" : "Pending",
     ]) {
       const td = document.createElement("td");
       td.textContent = value;
@@ -70,6 +71,25 @@ async function load() {
       document.getElementById("form-title").textContent = "Edit user";
     });
     td.appendChild(button);
+    if (user.totpEnabled) {
+      const resetMfaButton = document.createElement("button");
+      resetMfaButton.type = "button";
+      resetMfaButton.className = "btn btn-sm btn-outline-warning ms-2";
+      resetMfaButton.textContent = "Reset MFA";
+      resetMfaButton.addEventListener("click", async function () {
+        if (!window.confirm("Reset authenticator MFA for '" + user.userName + "'? They will need to enroll an authenticator app on next sign-in.")) return;
+        resetMfaButton.disabled = true;
+        try {
+          await api("users/" + user.userId + "/reset-mfa", { method: "POST" });
+          await load();
+          notice("Authenticator MFA reset.", false);
+        } catch (error) {
+          resetMfaButton.disabled = false;
+          notice(error.message, true);
+        }
+      });
+      td.appendChild(resetMfaButton);
+    }
     if (String(user.userId) !== String(currentUser.userId)) {
       const deleteButton = document.createElement("button");
       deleteButton.type = "button";

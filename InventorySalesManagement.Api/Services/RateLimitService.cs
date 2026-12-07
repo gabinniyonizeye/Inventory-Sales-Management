@@ -7,6 +7,7 @@ public interface IRateLimitService
 {
     bool TryAcquireRequest(string userId, int maxRequests, int windowMinutes = 1);
     void ResetUserLimit(string userId);
+    void ResetAll();
 }
 
 public class RateLimitService : IRateLimitService
@@ -48,6 +49,14 @@ public class RateLimitService : IRateLimitService
         lock (_lockObject)
         {
             _userRequests.Remove(userId);
+        }
+    }
+
+    public void ResetAll()
+    {
+        lock (_lockObject)
+        {
+            _userRequests.Clear();
         }
     }
 }

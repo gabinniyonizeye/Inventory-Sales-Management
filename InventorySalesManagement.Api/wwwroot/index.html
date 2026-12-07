@@ -24,7 +24,37 @@
         <form id="login-form">
           <label class="form-label" for="username">Username</label
           ><input class="form-control mb-3" id="username" autocomplete="username" required /><label class="form-label" for="password">Password</label
-          ><input class="form-control mb-4" id="password" type="password" autocomplete="current-password" required /><button class="btn btn-primary w-100" type="submit">Sign in</button>
+          ><input class="form-control mb-4" id="password" type="password" autocomplete="current-password" required /><button class="btn btn-primary w-100" type="submit">Continue</button>
+        </form>
+        <form id="mfa-form" hidden>
+          <div id="mfa-enroll-box" class="mb-3" hidden>
+            <p class="small text-secondary mb-2">
+              Scan this QR code with an authenticator app (Google Authenticator, Microsoft Authenticator, or Authy), or enter the setup key manually:
+            </p>
+            <div class="text-center bg-white p-2 rounded border mb-2">
+              <img id="mfa-qr" alt="Authenticator QR Code" width="180" height="180" />
+            </div>
+            <div class="small bg-light border rounded p-2 text-break">
+              <span class="text-secondary">Setup key:</span>
+              <code id="mfa-manual-key" class="fw-semibold"></code>
+            </div>
+          </div>
+          <p id="mfa-verify-prompt" class="small text-secondary mb-3" hidden>
+            Enter the 6-digit code from your enrolled authenticator app for <strong id="mfa-username"></strong>.
+          </p>
+          <label class="form-label" for="mfa-code">Authenticator 6-digit code</label>
+          <input
+            class="form-control mb-3"
+            id="mfa-code"
+            inputmode="numeric"
+            pattern="[0-9]{6}"
+            maxlength="6"
+            autocomplete="one-time-code"
+            placeholder="123456"
+            required
+          />
+          <button class="btn btn-primary w-100 mb-2" type="submit">Verify &amp; sign in</button>
+          <button class="btn btn-outline-secondary w-100" type="button" id="mfa-cancel">Back</button>
         </form>
       </section>
       <section id="workspace" hidden>
