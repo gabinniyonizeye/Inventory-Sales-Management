@@ -159,8 +159,13 @@ Benchmark scripts & raw results:
 
 ## CI/CD & Deployment
 
-* **GitHub Actions Pipeline:** [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml)
-  * Spins up SQL Server 2022, applies scripts `01`–`17` + sample data via `ci/DbInit`, builds Release, runs all xUnit tests, publishes the artifact, pushes the container image (`Dockerfile`) to GHCR (`ghcr.io/gabinniyonizeye/inventory-sales-management/inventory-sales-api`), optionally triggers `DEPLOY_WEBHOOK_URL`, and verifies `GET /api/version` matches `github.sha` when `DEPLOYED_API_URL` is configured.
+* **Live Deployed Application (Render):** https://inventory-sales-api-kpn6.onrender.com
+  * **Frontend & MFA Sign-In:** https://inventory-sales-api-kpn6.onrender.com/
+  * **Live Swagger / OpenAPI UI:** https://inventory-sales-api-kpn6.onrender.com/swagger
+  * **Running Commit Verification:** https://inventory-sales-api-kpn6.onrender.com/api/version
+  * *(Render free tier sleeps after ~15 minutes of inactivity; allow ~30 seconds on the first request after idle.)*
+* **GitHub Actions Pipeline:** [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml) — live runs at https://github.com/gabinniyonizeye/Inventory-Sales-Management/actions
+  * Spins up SQL Server 2022, applies scripts `01`–`17` + sample data via `ci/DbInit`, builds Release, runs all 10 xUnit tests, publishes the artifact, pushes the container image (`Dockerfile`) to GHCR (`ghcr.io/gabinniyonizeye/inventory-sales-management/inventory-sales-api`), triggers `DEPLOY_WEBHOOK_URL`, and verifies `GET /api/version` matches `github.sha` when `DEPLOYED_API_URL` is configured.
 * **Version Verification Endpoint:** `GET /api/version` returns `{ application, version, commitSha, environment, timestampUtc }`.
 * **Container Build:**
 

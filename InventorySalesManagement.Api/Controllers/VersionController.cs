@@ -31,11 +31,12 @@ public class VersionController : ControllerBase
             ?.InformationalVersion;
 
         string commitSha =
-            _configuration["Build:CommitSha"]
-            ?? Environment.GetEnvironmentVariable("GIT_COMMIT_SHA")
-            ?? Environment.GetEnvironmentVariable("RENDER_GIT_COMMIT")
-            ?? Environment.GetEnvironmentVariable("GITHUB_SHA")
-            ?? ExtractShaFromInformationalVersion(infoVersion)
+            FirstNonEmpty(
+                Environment.GetEnvironmentVariable("RENDER_GIT_COMMIT"),
+                Environment.GetEnvironmentVariable("GITHUB_SHA"),
+                Environment.GetEnvironmentVariable("GIT_COMMIT_SHA"),
+                _configuration["Build:CommitSha"],
+                ExtractShaFromInformationalVersion(infoVersion))
             ?? "local-dev";
 
         return Ok(new
@@ -47,6 +48,19 @@ public class VersionController : ControllerBase
             environment = _environment.EnvironmentName,
             timestampUtc = DateTime.UtcNow
         });
+    }
+
+    private static string? FirstNonEmpty(params string?[] values)
+    {
+        foreach (string? value in values)
+        {
+            if (!string.IsNullOrWhiteSpace(value) &&
+                !value.Equals("local-docker", StringComparison.OrdinalIgnoreCase))
+            {
+                return value.Trim();
+            }
+        }
+        return null;
     }
 
     private static string? ExtractShaFromInformationalVersion(string? infoVersion)

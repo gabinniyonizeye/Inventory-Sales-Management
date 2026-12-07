@@ -1,5 +1,5 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
-ARG GIT_COMMIT_SHA=local-docker
+ARG GIT_COMMIT_SHA=
 WORKDIR /src
 
 COPY InventorySalesManagement.Api/InventorySalesManagement.Api.csproj InventorySalesManagement.Api/
@@ -13,7 +13,7 @@ RUN dotnet publish InventorySalesManagement.Api/InventorySalesManagement.Api.csp
     -p:SourceRevisionId=${GIT_COMMIT_SHA}
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
-ARG GIT_COMMIT_SHA=local-docker
+ARG GIT_COMMIT_SHA=
 WORKDIR /app
 
 ENV ASPNETCORE_URLS=http://+:8080 \
