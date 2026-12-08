@@ -3,196 +3,336 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Inventory and Sales</title>
+    <title>Inventory &amp; Sales — Global Enterprise Suite</title>
     <link rel="stylesheet" href="/lib/bootstrap/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="/css/site.css?v=7" />
-    <script src="/js/i18n-theme.js?v=1"></script>
+    <link rel="stylesheet" href="/css/site.css?v=8" />
+    <script src="/js/i18n-theme.js?v=2"></script>
     <script src="/lib/bootstrap/js/bootstrap.bundle.min.js" defer></script>
-    <script src="/js/navigation.js?v=4" defer></script>
+    <script src="/js/navigation.js?v=5" defer></script>
     <script src="/js/app.js?v=3" defer></script>
-    <script src="/js/overview.js?v=3" defer></script>
+    <script src="/js/overview.js?v=4" defer></script>
     <script src="/js/assistant-widget.js?v=2" defer></script>
   </head>
   <body>
     <header id="site-header"></header>
-    <main class="container-fluid px-lg-4 py-4 py-lg-5">
+    <main class="container-fluid px-lg-4 py-4">
       <div id="message" class="alert" role="alert" hidden></div>
-      <section id="login-section" class="login-card mx-auto" hidden>
-        <div class="brand-mark">IS</div>
-        <p class="eyebrow mt-4" data-i18n="brandName">Inventory &amp; Sales</p>
-        <h1 class="h3" data-i18n="loginWelcome">Welcome back</h1>
-        <p class="text-secondary" data-i18n="loginSubtitle">Sign in to manage your global operations.</p>
-        <form id="login-form">
-          <label class="form-label" for="username" data-i18n="usernameLabel">Username</label
-          ><input class="form-control mb-3" id="username" autocomplete="username" required /><label class="form-label" for="password" data-i18n="passwordLabel">Password</label
-          ><input class="form-control mb-4" id="password" type="password" autocomplete="current-password" required /><button class="btn btn-primary w-100" type="submit" data-i18n="continueBtn">Continue</button>
-        </form>
-        <form id="mfa-form" hidden>
-          <div id="mfa-enroll-box" class="mb-3" hidden>
-            <p class="small text-secondary mb-2" data-i18n="mfaEnrollHint">
-              Scan this QR code with an authenticator app (Google Authenticator, Microsoft Authenticator, or Authy), or enter the setup key manually:
-            </p>
-            <div class="text-center bg-white p-2 rounded border mb-2">
-              <img id="mfa-qr" alt="Authenticator QR Code" width="180" height="180" />
-            </div>
-            <div class="small bg-light border rounded p-2 text-break">
-              <span class="text-secondary" data-i18n="mfaSetupKey">Setup key:</span>
-              <code id="mfa-manual-key" class="fw-semibold"></code>
-            </div>
-          </div>
-          <p id="mfa-verify-prompt" class="small text-secondary mb-3" hidden>
-            <span data-i18n="mfaVerifyPrompt">Enter the 6-digit code from your enrolled authenticator app for</span> <strong id="mfa-username"></strong>.
-          </p>
-          <label class="form-label" for="mfa-code" data-i18n="mfaCodeLabel">Authenticator 6-digit code</label>
-          <input
-            class="form-control mb-3"
-            id="mfa-code"
-            inputmode="numeric"
-            pattern="[0-9]{6}"
-            maxlength="6"
-            autocomplete="one-time-code"
-            placeholder="123456"
-            required
-          />
-          <button class="btn btn-primary w-100 mb-2" type="submit" data-i18n="verifySignInBtn">Verify &amp; sign in</button>
-          <button class="btn btn-outline-secondary w-100" type="button" id="mfa-cancel" data-i18n="backBtn">Back</button>
-        </form>
-      </section>
-      <section id="workspace" hidden>
-        <div
-          class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4"
-        >
+
+      <!-- Executive Split Login & TOTP MFA Shell -->
+      <section id="login-section" class="auth-shell" hidden>
+        <div class="auth-hero">
           <div>
-            <p class="eyebrow mb-2" data-i18n="brandName">Inventory &amp; Sales</p>
-            <h1 id="dashboard-title" class="page-title" data-i18n="businessOverview">Business overview</h1>
+            <div class="d-flex align-items-center gap-2 mb-4">
+              <div class="brand-mark">IS</div>
+              <div>
+                <div class="fw-bold fs-5 lh-1" data-i18n="brandName">Inventory &amp; Sales</div>
+                <small style="color: #93c5fd" data-i18n="enterpriseTagline">Global Retail &amp; Warehouse ERP</small>
+              </div>
+            </div>
+            <h2 class="h3 fw-bold mb-2" data-i18n="heroHeadline">Run multi-branch inventory and sales with real-time precision.</h2>
+            <p class="small mb-0" style="color: #cbd5e1" data-i18n="heroSubhead">
+              FEFO batch traceability, automated expiry monitoring, zero-trust TOTP MFA, and live business intelligence across every location.
+            </p>
+            <ul class="auth-hero-features">
+              <li>
+                <span class="auth-hero-dot">✓</span>
+                <span data-i18n="heroFeat1">Multi-branch warehouses &amp; atomic inter-branch stock transfers</span>
+              </li>
+              <li>
+                <span class="auth-hero-dot">✓</span>
+                <span data-i18n="heroFeat2">Authenticator-based TOTP MFA &amp; role-isolated controls</span>
+              </li>
+              <li>
+                <span class="auth-hero-dot">✓</span>
+                <span data-i18n="heroFeat3">Live gross margin, stock health &amp; expiry loss analytics</span>
+              </li>
+            </ul>
+          </div>
+          <div class="small pt-4 mt-4 border-top border-light border-opacity-25" style="color: #93c5fd">
+            EN · FR · RW &nbsp;|&nbsp; Light &amp; Dark Workspace
+          </div>
+        </div>
+
+        <div class="login-card">
+          <p class="eyebrow mb-2" data-i18n="secureAccess">Secure Workspace Sign-In</p>
+          <h1 class="h3 fw-bold mb-1" data-i18n="loginWelcome">Welcome back</h1>
+          <p class="text-secondary small mb-4" data-i18n="loginSubtitle">Sign in to manage your global operations.</p>
+          <form id="login-form">
+            <label class="form-label small fw-semibold" for="username" data-i18n="usernameLabel">Username</label>
+            <input class="form-control mb-3" id="username" autocomplete="username" required />
+            <label class="form-label small fw-semibold" for="password" data-i18n="passwordLabel">Password</label>
+            <input class="form-control mb-4" id="password" type="password" autocomplete="current-password" required />
+            <button class="btn btn-primary w-100 py-2" type="submit" data-i18n="continueBtn">Continue</button>
+          </form>
+          <form id="mfa-form" hidden>
+            <div id="mfa-enroll-box" class="mb-3" hidden>
+              <p class="small text-secondary mb-2" data-i18n="mfaEnrollHint">
+                Scan this QR code with an authenticator app (Google Authenticator, Microsoft Authenticator, or Authy), or enter the setup key manually:
+              </p>
+              <div class="text-center bg-white p-2 rounded border mb-2">
+                <img id="mfa-qr" alt="Authenticator QR Code" width="180" height="180" />
+              </div>
+              <div class="small bg-light border rounded p-2 text-break">
+                <span class="text-secondary" data-i18n="mfaSetupKey">Setup key:</span>
+                <code id="mfa-manual-key" class="fw-semibold"></code>
+              </div>
+            </div>
+            <p id="mfa-verify-prompt" class="small text-secondary mb-3" hidden>
+              <span data-i18n="mfaVerifyPrompt">Enter the 6-digit code from your enrolled authenticator app for</span> <strong id="mfa-username"></strong>.
+            </p>
+            <label class="form-label small fw-semibold" for="mfa-code" data-i18n="mfaCodeLabel">Authenticator 6-digit code</label>
+            <input
+              class="form-control mb-3 text-center fs-5 fw-bold"
+              style="letter-spacing: 0.25em"
+              id="mfa-code"
+              inputmode="numeric"
+              pattern="[0-9]{6}"
+              maxlength="6"
+              autocomplete="one-time-code"
+              placeholder="000000"
+              required
+            />
+            <button class="btn btn-primary w-100 py-2 mb-2" type="submit" data-i18n="verifySignInBtn">Verify &amp; sign in</button>
+            <button class="btn btn-outline-secondary w-100" type="button" id="mfa-cancel" data-i18n="backBtn">Back</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Executive Business Intelligence Command Center -->
+      <section id="workspace" hidden>
+        <!-- Command Header -->
+        <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+          <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+              <span class="live-indicator"><span class="live-dot"></span><span data-i18n="liveSync">Live Sync</span></span>
+              <small id="last-updated" class="text-secondary"></small>
+            </div>
+            <h1 id="dashboard-title" class="page-title mb-1" data-i18n="businessOverview">Business overview</h1>
             <p id="dashboard-subtitle" class="text-secondary mb-0" data-i18n="businessSubtitle">
               See sales and stock that need your attention.
             </p>
           </div>
-          <a class="btn btn-primary" href="/sales.html?v=3" data-i18n="newSaleAction">+ New sale</a>
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <div class="period-switcher" role="group" aria-label="Analytics range">
+              <button type="button" class="period-btn active" data-days="7">7D</button>
+              <button type="button" class="period-btn" data-days="14">14D</button>
+              <button type="button" class="period-btn" data-days="30">30D</button>
+            </div>
+            <button id="export-exec-csv" type="button" class="btn btn-outline-secondary btn-sm px-3" data-i18n="exportCsv">Export CSV</button>
+            <a class="btn btn-outline-primary btn-sm px-3 admin-quick" href="/branches.html?v=1" data-i18n="quickTransfer">Transfer stock</a>
+            <a class="btn btn-primary btn-sm px-3" href="/sales.html?v=3" data-i18n="newSaleAction">+ New sale</a>
+          </div>
         </div>
+
         <div id="dashboard-message" class="alert alert-warning" hidden></div>
+
+        <!-- Executive KPI Strip -->
         <div class="row g-3 mb-4">
-          <div class="col-6 col-xl-3">
-            <div class="metric">
-              <span data-i18n="todaySales">Today's sales</span><strong id="today-sales">—</strong
-              ><small id="today-count">—</small>
+          <div class="col-12 col-sm-6 col-xl-3">
+            <div class="metric metric-kpi">
+              <div class="kpi-head">
+                <span class="kpi-label" data-i18n="todaySales">Today's sales</span>
+                <span class="kpi-icon kpi-icon-blue">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                </span>
+              </div>
+              <strong id="today-sales">—</strong>
+              <div class="d-flex justify-content-between align-items-center gap-2">
+                <small id="today-count">—</small>
+                <small id="today-avg" class="fw-semibold"></small>
+              </div>
             </div>
           </div>
-          <div class="col-6 col-xl-3">
-            <div class="metric">
-              <span data-i18n="last7Days">Last 7 days</span><strong id="week-sales">—</strong
-              ><small id="week-trend">—</small>
+
+          <div class="col-12 col-sm-6 col-xl-3">
+            <div class="metric metric-kpi">
+              <div class="kpi-head">
+                <span id="period-sales-label" class="kpi-label" data-i18n="last7Days">Last 7 days</span>
+                <span class="kpi-icon kpi-icon-emerald">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+                </span>
+              </div>
+              <strong id="week-sales">—</strong>
+              <div><span id="week-trend" class="trend-pill trend-neutral">—</span></div>
             </div>
           </div>
-          <div class="col-6 col-xl-3">
-            <div class="metric">
-              <span data-i18n="lowStockProducts">Low-stock products</span><strong id="low-count">—</strong
-              ><small data-i18n="lowStockHint">At or below reorder level</small>
+
+          <div class="col-12 col-sm-6 col-xl-3">
+            <div class="metric metric-kpi">
+              <div class="kpi-head">
+                <span class="kpi-label" data-i18n="inventoryHealth">Inventory health</span>
+                <span class="kpi-icon kpi-icon-indigo">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                </span>
+              </div>
+              <div class="d-flex align-items-baseline justify-content-between">
+                <strong id="stock-health-score">—</strong>
+                <small><span id="low-count" class="fw-bold text-danger">—</span> <span data-i18n="lowStockShort">low</span></small>
+              </div>
+              <div class="health-bar-track"><div id="stock-health-bar" class="health-bar-fill" style="width: 0%"></div></div>
             </div>
           </div>
-          <div class="col-6 col-xl-3">
-            <div class="metric">
-              <span data-i18n="expiryAlerts">Expiry alerts</span><strong id="expiry-count">—</strong
-              ><small data-i18n="expiryHint">Within 7 days or expired</small>
+
+          <div class="col-12 col-sm-6 col-xl-3">
+            <div class="metric metric-kpi">
+              <div class="kpi-head">
+                <span class="kpi-label" data-i18n="expiryAlerts">Expiry alerts</span>
+                <span class="kpi-icon kpi-icon-amber">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </span>
+              </div>
+              <strong id="expiry-count">—</strong>
+              <small id="expiry-breakdown" data-i18n="expiryHint">Within 7 days or expired</small>
             </div>
           </div>
         </div>
+
+        <!-- Admin Financial Intelligence Panel -->
         <section id="financial" class="panel mb-4" hidden>
-          <div class="d-flex justify-content-between flex-wrap gap-2">
+          <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
             <div>
-              <h2 class="section-title" data-i18n="financialTitle">Profit and stock loss estimate</h2>
-              <p id="financial-period" class="text-secondary small"></p>
+              <h2 class="section-title mb-1" data-i18n="financialTitle">Profit and stock loss estimate</h2>
+              <p id="financial-period" class="text-secondary small mb-0"></p>
             </div>
-            <span class="status-pill align-self-start" data-i18n="estimatePill">Estimate</span>
-          </div>
-          <div class="row g-3">
-            <div class="col-6 col-xl-3">
-              <div class="metric">
-                <span data-i18n="salesRevenue">Sales revenue</span
-                ><strong id="financial-revenue">—</strong>
-              </div>
-            </div>
-            <div class="col-6 col-xl-3">
-              <div class="metric">
-                <span data-i18n="costOfStockSold">Cost of stock sold</span
-                ><strong id="financial-cost">—</strong>
-              </div>
-            </div>
-            <div class="col-6 col-xl-3">
-              <div class="metric">
-                <span data-i18n="estimatedExpiryLoss">Estimated expiry loss</span
-                ><strong id="financial-expired">—</strong>
-              </div>
-            </div>
-            <div class="col-6 col-xl-3">
-              <div class="metric">
-                <span data-i18n="afterStockExpiry">After stock and expiry</span
-                ><strong id="financial-result">—</strong
-                ><small id="financial-status"></small>
-              </div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+              <span id="financial-margin-pill" class="trend-pill trend-up" hidden></span>
+              <span class="status-pill" data-i18n="estimatePill">Estimate</span>
             </div>
           </div>
-          <p id="financial-missing" class="text-danger small mt-3 mb-0" hidden data-i18n="financialMissing">
+
+          <div class="row g-3 mb-3">
+            <div class="col-6 col-xl-3">
+              <div class="metric">
+                <span data-i18n="salesRevenue">Sales revenue</span>
+                <strong id="financial-revenue">—</strong>
+              </div>
+            </div>
+            <div class="col-6 col-xl-3">
+              <div class="metric">
+                <span data-i18n="costOfStockSold">Cost of stock sold</span>
+                <strong id="financial-cost">—</strong>
+              </div>
+            </div>
+            <div class="col-6 col-xl-3">
+              <div class="metric">
+                <span data-i18n="estimatedExpiryLoss">Estimated expiry loss</span>
+                <strong id="financial-expired">—</strong>
+              </div>
+            </div>
+            <div class="col-6 col-xl-3">
+              <div class="metric">
+                <span data-i18n="afterStockExpiry">After stock and expiry</span>
+                <strong id="financial-result">—</strong>
+                <small id="financial-status"></small>
+              </div>
+            </div>
+          </div>
+
+          <!-- Visual Revenue Allocation Bar -->
+          <div class="mb-2">
+            <div class="d-flex justify-content-between small text-secondary mb-1">
+              <span data-i18n="revenueBreakdown">Revenue allocation breakdown</span>
+              <span id="financial-breakdown-legend"></span>
+            </div>
+            <div id="financial-stacked-bar" class="stacked-bar"></div>
+          </div>
+
+          <p id="financial-missing" class="text-danger small mt-2 mb-0" hidden data-i18n="financialMissing">
             Some sales have missing batch cost records.
           </p>
-          <p class="financial-note mt-3 mb-0" data-i18n="financialNote">
-            Estimate, not net profit. Rent, wages, taxes and other expenses are
-            not included. Expiry loss uses remaining stock on batches that
-            expired this month.
+          <p class="financial-note mt-2 mb-0" data-i18n="financialNote">
+            Estimate, not net profit. Rent, wages, taxes and other expenses are not included. Expiry loss uses remaining stock on batches that expired this month.
           </p>
         </section>
+
+        <!-- Primary Visual Analytics Row: SVG Revenue Trend + Inventory Health Donut -->
+        <div class="row g-4 mb-4">
+          <div class="col-lg-8">
+            <section class="panel h-100">
+              <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                <div>
+                  <h2 class="section-title mb-0" data-i18n="salesActivity">Sales activity</h2>
+                  <p id="sales-chart-sub" class="small text-secondary mb-0" data-i18n="salesActivitySub">
+                    Daily sales revenue performance
+                  </p>
+                </div>
+                <div class="d-flex gap-3 small">
+                  <div><span class="text-secondary" data-i18n="dailyAvgLabel">Daily avg:</span> <strong id="chart-daily-avg" class="tabular-nums">—</strong></div>
+                  <div><span class="text-secondary" data-i18n="peakDayLabel">Peak:</span> <strong id="chart-peak-day" class="tabular-nums">—</strong></div>
+                </div>
+              </div>
+              <div id="sales-chart" class="svg-chart-wrap" aria-label="Daily sales revenue chart"></div>
+            </section>
+          </div>
+
+          <div class="col-lg-4">
+            <section class="panel h-100 d-flex flex-column justify-content-between">
+              <div>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                  <h2 class="section-title mb-0" data-i18n="stockDistribution">Stock health mix</h2>
+                  <span id="inventory-count" class="status-pill">—</span>
+                </div>
+                <div id="inventory-donut" class="donut-wrap mb-3"></div>
+                <hr class="my-3 opacity-25" />
+                <h3 class="small fw-bold text-uppercase text-secondary mb-2" data-i18n="categoryVolume">Top categories by stock</h3>
+                <div id="category-bars"></div>
+              </div>
+              <a class="btn btn-outline-primary btn-sm w-100 mt-3" href="/reports.html?v=4#inventory-report" data-i18n="viewInventoryReport">View inventory report</a>
+            </section>
+          </div>
+        </div>
+
+        <!-- Secondary Intelligence Row: Top Products Leaderboard + Global Branches Tracker -->
+        <div class="row g-4 mb-4">
+          <div class="col-lg-6">
+            <section class="panel h-100">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="section-title mb-0" data-i18n="topProductsTitle">Top performing products</h2>
+                <a class="small text-decoration-none fw-semibold" href="/reports.html?v=4#sales-report" data-i18n="fullReportLink">Full report →</a>
+              </div>
+              <div id="top-products-list"></div>
+            </section>
+          </div>
+
+          <div class="col-lg-6">
+            <section class="panel h-100">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="section-title mb-0" data-i18n="branchNetworkTitle">Global branch network</h2>
+                <a class="small text-decoration-none fw-semibold" href="/branches.html?v=1" data-i18n="manageBranchesLink">Manage branches →</a>
+              </div>
+              <div id="branch-tracker-list" class="mb-3"></div>
+              <h3 class="small fw-bold text-uppercase text-secondary mb-2" data-i18n="recentTransfersTitle">Recent stock transfers</h3>
+              <div id="recent-transfers-list"></div>
+            </section>
+          </div>
+        </div>
+
+        <!-- Operational Alerts Feed + Quick Actions -->
         <div class="row g-4">
           <div class="col-lg-8">
             <section class="panel h-100">
-              <h2 class="section-title" data-i18n="salesActivity">Sales activity</h2>
-              <p class="small text-secondary" data-i18n="salesActivitySub">
-                Daily sales value over the last seven days
-              </p>
-              <div
-                id="sales-chart"
-                aria-label="Daily sales for the last seven days"
-              ></div>
-            </section>
-          </div>
-          <div class="col-lg-4">
-            <section class="panel h-100">
-              <h2 class="section-title" data-i18n="quickAccess">Quick access</h2>
-              <div class="quick-links">
-                <a href="/sales.html?v=3"><span data-i18n="quickRecordSale">Record a sale</span> <span>→</span></a
-                ><a href="/sales-history.html?v=3"><span data-i18n="quickSalesHistory">Sales history</span> <span>→</span></a
-                ><a href="/branches.html?v=1"><span data-i18n="quickBranches">Branches &amp; transfers</span> <span>→</span></a
-                ><a href="/stock.html?v=3#batches-section"
-                  ><span data-i18n="quickBatches">Stock batches</span> <span>→</span></a
-                ><a class="admin-quick" href="/stock.html?v=3#receive-section"
-                  ><span data-i18n="quickReceive">Receive stock</span> <span>→</span></a
-                ><a class="admin-quick" href="/products.html?v=3"
-                  ><span data-i18n="quickProducts">Manage products</span> <span>→</span></a>
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="section-title mb-0" data-i18n="needsAttention">Needs attention</h2>
+                <a class="small text-decoration-none fw-semibold" href="/reports.html?v=4#alerts-section" data-i18n="allAlertsLink">All alerts →</a>
               </div>
-            </section>
-          </div>
-          <div class="col-lg-8">
-            <section class="panel h-100">
-              <div class="d-flex justify-content-between">
-                <h2 class="section-title" data-i18n="needsAttention">Needs attention</h2>
-                <a href="/reports.html?v=4#alerts-section" data-i18n="allAlertsLink">All alerts →</a>
-              </div>
-              <ul id="attention-list" class="list-group list-group-flush"></ul>
-              <p id="no-alerts" class="text-secondary mb-0" hidden data-i18n="noAlerts">
+              <ul id="attention-list" class="list-unstyled mb-0"></ul>
+              <p id="no-alerts" class="text-secondary small mb-0" hidden data-i18n="noAlerts">
                 No stock or expiry alerts right now.
               </p>
             </section>
           </div>
+
           <div class="col-lg-4">
             <section class="panel h-100">
-              <h2 class="section-title" data-i18n="stockAtGlance">Stock at a glance</h2>
-              <p id="inventory-count" data-i18n="loadingStock">Loading stock…</p>
-              <a
-                class="btn btn-outline-primary"
-                href="/reports.html?v=4#inventory-report"
-                data-i18n="viewInventoryReport"
-                >View inventory report</a
-              >
+              <h2 class="section-title mb-3" data-i18n="quickAccess">Quick access</h2>
+              <div class="quick-links">
+                <a href="/sales.html?v=3"><span data-i18n="quickRecordSale">Record a sale</span> <span>→</span></a>
+                <a href="/sales-history.html?v=3"><span data-i18n="quickSalesHistory">Sales history</span> <span>→</span></a>
+                <a href="/branches.html?v=1"><span data-i18n="quickBranches">Branches &amp; transfers</span> <span>→</span></a>
+                <a href="/stock.html?v=3#batches-section"><span data-i18n="quickBatches">Stock batches</span> <span>→</span></a>
+                <a class="admin-quick" href="/stock.html?v=3#receive-section"><span data-i18n="quickReceive">Receive stock</span> <span>→</span></a>
+                <a class="admin-quick" href="/products.html?v=3"><span data-i18n="quickProducts">Manage products</span> <span>→</span></a>
+              </div>
             </section>
           </div>
         </div>

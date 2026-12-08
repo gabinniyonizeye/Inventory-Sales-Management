@@ -1,9 +1,12 @@
-// Global enterprise navigation with Dark/Light Theme, EN/FR/RW Language, and Branch Switcher.
+// Executive Navigation Shell with SVG Icons, Active States, Theme, EN/FR/RW Language, and Branch Switcher.
 const header = document.getElementById("site-header");
 header.innerHTML = `
   <nav class="navbar navbar-expand-lg app-header">
     <div class="container-fluid px-lg-4">
-      <a class="navbar-brand app-brand" href="/"><span class="brand-mark small-mark">IS</span> <span data-i18n="brandName">Inventory &amp; Sales</span></a>
+      <a class="navbar-brand app-brand" href="/">
+        <span class="brand-mark small-mark">IS</span>
+        <span data-i18n="brandName">Inventory &amp; Sales</span>
+      </a>
       <div class="d-flex align-items-center gap-2 order-lg-3 ms-auto ms-lg-3 header-controls">
         <select id="nav-branch-select" class="form-select form-select-sm header-control-select" data-i18n-title="switchBranchTitle" title="Active branch filter" hidden></select>
         <select id="nav-lang-select" class="form-select form-select-sm header-control-select" aria-label="Language" data-i18n-title="switchLangTitle" title="Switch language">
@@ -19,20 +22,89 @@ header.innerHTML = `
       </div>
       <div class="collapse navbar-collapse order-lg-2" id="main-navigation" hidden>
         <ul class="navbar-nav me-auto gap-lg-1">
-          <li class="nav-item"><a class="nav-link" href="/" data-i18n="navOverview">Overview</a></li>
-          <li class="nav-item dropdown"><a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" data-i18n="navSales">Sales</a><ul class="dropdown-menu"><li><a class="dropdown-item" href="/sales.html?v=3" data-i18n="navNewSale">New sale</a></li><li><a class="dropdown-item" href="/sales-history.html?v=3" data-i18n="navSalesHistory">Sales history</a></li></ul></li>
-          <li class="nav-item dropdown"><a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" data-i18n="navInventory">Inventory</a><ul class="dropdown-menu"><li><a class="dropdown-item" href="/products.html?v=3" data-i18n="navProducts">Products</a></li><li><a class="dropdown-item" href="/products.html?v=3#categories-section" data-i18n="navCategories">Categories</a></li><li><a class="dropdown-item" href="/stock.html?v=3#batches-section" data-i18n="navBatches">Stock batches</a></li><li class="admin-only"><a class="dropdown-item" href="/stock.html?v=3#suppliers-section" data-i18n="navSuppliers">Suppliers</a></li><li class="admin-only"><a class="dropdown-item" href="/stock.html?v=3#receive-section" data-i18n="navReceiveStock">Receive stock</a></li><li class="admin-only"><a class="dropdown-item" href="/stock.html?v=3#receipts-section" data-i18n="navReceiptHistory">Receipt history</a></li></ul></li>
-          <li class="nav-item"><a class="nav-link" href="/branches.html?v=1" data-i18n="navBranches">Branches</a></li>
-          <li class="nav-item dropdown"><a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" data-i18n="navReports">Reports</a><ul class="dropdown-menu"><li><a class="dropdown-item" href="/reports.html?v=4#sales-report" data-i18n="navSalesReport">Sales report</a></li><li><a class="dropdown-item" href="/reports.html?v=4#inventory-report" data-i18n="navInventoryReport">Inventory report</a></li></ul></li>
-          <li class="nav-item"><a class="nav-link" href="/reports.html?v=4#alerts-section"><span data-i18n="navAlerts">Alerts</span> <span class="badge text-bg-danger" id="nav-alert-count" hidden></span></a></li>
-          <li class="nav-item admin-only"><a class="nav-link" href="/users.html?v=3" data-i18n="navUsers">Users</a></li>
+          <li class="nav-item">
+            <a class="nav-link" data-nav-match="/" href="/">
+              <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+              <span data-i18n="navOverview">Overview</span>
+            </a>
+          </li>
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" data-nav-match="/sales" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+              <span data-i18n="navSales">Sales</span>
+            </a>
+            <ul class="dropdown-menu">
+              <li><a class="dropdown-item" href="/sales.html?v=3" data-i18n="navNewSale">New sale</a></li>
+              <li><a class="dropdown-item" href="/sales-history.html?v=3" data-i18n="navSalesHistory">Sales history</a></li>
+            </ul>
+          </li>
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" data-nav-match="/products,/stock" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+              <span data-i18n="navInventory">Inventory</span>
+            </a>
+            <ul class="dropdown-menu">
+              <li><a class="dropdown-item" href="/products.html?v=3" data-i18n="navProducts">Products</a></li>
+              <li><a class="dropdown-item" href="/products.html?v=3#categories-section" data-i18n="navCategories">Categories</a></li>
+              <li><a class="dropdown-item" href="/stock.html?v=3#batches-section" data-i18n="navBatches">Stock batches</a></li>
+              <li class="admin-only"><a class="dropdown-item" href="/stock.html?v=3#suppliers-section" data-i18n="navSuppliers">Suppliers</a></li>
+              <li class="admin-only"><a class="dropdown-item" href="/stock.html?v=3#receive-section" data-i18n="navReceiveStock">Receive stock</a></li>
+              <li class="admin-only"><a class="dropdown-item" href="/stock.html?v=3#receipts-section" data-i18n="navReceiptHistory">Receipt history</a></li>
+            </ul>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" data-nav-match="/branches" href="/branches.html?v=1">
+              <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+              <span data-i18n="navBranches">Branches</span>
+            </a>
+          </li>
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" data-nav-match="/reports" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+              <span data-i18n="navReports">Reports</span>
+            </a>
+            <ul class="dropdown-menu">
+              <li><a class="dropdown-item" href="/reports.html?v=4#sales-report" data-i18n="navSalesReport">Sales report</a></li>
+              <li><a class="dropdown-item" href="/reports.html?v=4#inventory-report" data-i18n="navInventoryReport">Inventory report</a></li>
+            </ul>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="/reports.html?v=4#alerts-section">
+              <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <span data-i18n="navAlerts">Alerts</span>
+              <span class="badge rounded-pill text-bg-danger" id="nav-alert-count" hidden></span>
+            </a>
+          </li>
+          <li class="nav-item admin-only">
+            <a class="nav-link" data-nav-match="/users" href="/users.html?v=3">
+              <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              <span data-i18n="navUsers">Users</span>
+            </a>
+          </li>
         </ul>
-        <div class="d-flex align-items-center gap-2"><span id="nav-user" class="small text-secondary text-nowrap"></span><button id="nav-logout" class="btn btn-outline-secondary btn-sm text-nowrap" type="button" data-i18n="navSignOut">Sign out</button></div>
+        <div class="d-flex align-items-center gap-2">
+          <div class="user-pill">
+            <span id="nav-user-avatar" class="user-avatar">U</span>
+            <span id="nav-user" class="small fw-semibold text-nowrap"></span>
+          </div>
+          <button id="nav-logout" class="btn btn-outline-secondary btn-sm text-nowrap" type="button" data-i18n="navSignOut">Sign out</button>
+        </div>
       </div>
     </div>
   </nav>`;
 
 let navigationTimer;
+
+function highlightActiveNav() {
+  const path = location.pathname.toLowerCase();
+  header.querySelectorAll("[data-nav-match]").forEach((el) => {
+    const patterns = el.getAttribute("data-nav-match").split(",");
+    const matched = patterns.some((p) =>
+      p === "/" ? path === "/" || path === "/index.html" : path.startsWith(p),
+    );
+    el.classList.toggle("active", matched);
+  });
+}
 
 function syncThemeToggleUi() {
   const isDark = window.ismTheme && window.ismTheme.get() === "dark";
@@ -41,11 +113,17 @@ function syncThemeToggleUi() {
   if (icon) icon.textContent = isDark ? "☀️" : "🌙";
   if (label) {
     const key = isDark ? "themeLight" : "themeDark";
-    label.textContent = typeof window.t === "function" ? window.t(key) : (isDark ? "Light" : "Dark");
+    label.textContent =
+      typeof window.t === "function"
+        ? window.t(key)
+        : isDark
+          ? "Light"
+          : "Dark";
   }
 }
 
 function initHeaderControls() {
+  highlightActiveNav();
   const langSelect = document.getElementById("nav-lang-select");
   if (langSelect && window.ismI18n) {
     langSelect.value = window.ismI18n.get();
@@ -82,7 +160,8 @@ function refreshBranchSelectAllOption() {
   const branchSelect = document.getElementById("nav-branch-select");
   if (!branchSelect || branchSelect.options.length === 0) return;
   if (branchSelect.options[0].value === "") {
-    branchSelect.options[0].textContent = typeof window.t === "function" ? window.t("allBranches") : "All branches";
+    branchSelect.options[0].textContent =
+      typeof window.t === "function" ? window.t("allBranches") : "All branches";
   }
 }
 
@@ -98,7 +177,8 @@ async function populateNavBranches() {
 
     const allOpt = document.createElement("option");
     allOpt.value = "";
-    allOpt.textContent = typeof window.t === "function" ? window.t("allBranches") : "All branches";
+    allOpt.textContent =
+      typeof window.t === "function" ? window.t("allBranches") : "All branches";
     branchSelect.appendChild(allOpt);
 
     for (const b of active) {
@@ -108,7 +188,10 @@ async function populateNavBranches() {
       branchSelect.appendChild(opt);
     }
 
-    const current = typeof window.getSelectedBranchId === "function" ? window.getSelectedBranchId() : null;
+    const current =
+      typeof window.getSelectedBranchId === "function"
+        ? window.getSelectedBranchId()
+        : null;
     if (current && active.some((b) => b.branchId === current)) {
       branchSelect.value = String(current);
     } else {
@@ -160,8 +243,19 @@ async function updateNavigation(user, options) {
     window.setNavigationAlertCount(0);
     return;
   }
-  document.getElementById("nav-user").textContent =
-    user.fullName + " · " + user.role;
+  const fullName = user.fullName || "User";
+  document.getElementById("nav-user").textContent = `${fullName} · ${user.role}`;
+  const avatar = document.getElementById("nav-user-avatar");
+  if (avatar) {
+    const initials = fullName
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0].toUpperCase())
+      .join("");
+    avatar.textContent = initials || "U";
+  }
+
   for (const element of header.querySelectorAll(".admin-only"))
     element.hidden = user.role !== "Administrator";
 
