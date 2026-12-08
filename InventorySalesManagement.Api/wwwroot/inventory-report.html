@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Inventory Report — Inventory &amp; Sales</title>
+    <link rel="stylesheet" href="/lib/bootstrap/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="/css/site.css?v=10" />
+    <script src="/js/i18n-theme.js?v=2"></script>
+    <script src="/lib/bootstrap/js/bootstrap.bundle.min.js" defer></script>
+    <script src="/js/navigation.js?v=7" defer></script>
+    <script src="/js/inventory-report.js?v=1" defer></script>
+    <script src="/js/assistant-widget.js?v=2" defer></script>
+  </head>
+  <body>
+    <header id="site-header"></header>
+    <main class="container-fluid px-3 px-lg-4 py-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+        <div>
+          <p class="eyebrow mb-1" data-i18n="navReports">Reports</p>
+          <h1 class="page-title mb-1" data-i18n="navInventoryReport">Inventory report</h1>
+          <p class="text-secondary small mb-0">Live stock health audit across all products, categories, and expired units.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2 report-actions">
+          <button id="export-inv-csv" type="button" class="btn btn-outline-secondary btn-sm px-3" data-i18n="exportCsv">Export CSV</button>
+          <button id="print-inv-report" type="button" class="btn btn-outline-primary btn-sm px-3">Print / Save PDF</button>
+          <a class="btn btn-primary btn-sm px-3" href="/sales-report.html">Sales Report →</a>
+        </div>
+      </div>
+
+      <div id="message" class="alert alert-danger" role="alert" hidden></div>
+
+      <!-- KPI Strip -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span>Total SKUs</span>
+            <strong id="kpi-ir-skus">—</strong>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span>Available stock units</span>
+            <strong id="kpi-ir-avail" class="text-success">—</strong>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span>Low-stock SKUs</span>
+            <strong id="kpi-ir-low" class="text-warning">—</strong>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span>Expired units on hand</span>
+            <strong id="kpi-ir-expired" class="text-danger">—</strong>
+          </div>
+        </div>
+      </div>
+
+      <section class="panel">
+        <div class="row g-2 align-items-center mb-3 report-actions">
+          <div class="col-md-5">
+            <input id="ir-search" class="form-control form-control-sm" type="search" placeholder="Search product or category..." aria-label="Search inventory report" />
+          </div>
+          <div class="col-sm-6 col-md-4">
+            <select id="ir-category" class="form-select form-select-sm" aria-label="Filter category">
+              <option value="">All categories</option>
+            </select>
+          </div>
+          <div class="col-sm-6 col-md-3">
+            <select id="ir-status" class="form-select form-select-sm" aria-label="Filter stock status">
+              <option value="all">All statuses</option>
+              <option value="low">Low / Out of stock</option>
+              <option value="ok">Healthy stock</option>
+              <option value="expired">Has expired units</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Category</th>
+                <th class="text-end">Available</th>
+                <th class="text-end">Expired Qty</th>
+                <th>Stock Status</th>
+                <th class="text-end report-actions">Inspect</th>
+              </tr>
+            </thead>
+            <tbody id="ir-tbody"></tbody>
+          </table>
+        </div>
+        <p id="ir-empty" class="text-secondary small text-center py-4 mb-0" hidden>No products match the selected filter.</p>
+      </section>
+    </main>
+  </body>
+</html>

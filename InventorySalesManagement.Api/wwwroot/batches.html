@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stock Batches — Inventory &amp; Sales</title>
+    <link rel="stylesheet" href="/lib/bootstrap/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="/css/site.css?v=10" />
+    <script src="/js/i18n-theme.js?v=2"></script>
+    <script src="/lib/bootstrap/js/bootstrap.bundle.min.js" defer></script>
+    <script src="/js/navigation.js?v=7" defer></script>
+    <script src="/js/batches.js?v=1" defer></script>
+    <script src="/js/assistant-widget.js?v=2" defer></script>
+  </head>
+  <body>
+    <header id="site-header"></header>
+    <main class="container-fluid px-3 px-lg-4 py-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+        <div>
+          <p class="eyebrow mb-1" data-i18n="navInventory">Inventory</p>
+          <h1 class="page-title mb-1" data-i18n="navBatches">Stock batches</h1>
+          <p class="text-secondary small mb-0">Track FEFO lot depletion, supplier provenance, unit costs, and expiry risk.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <button id="export-batches-csv" type="button" class="btn btn-outline-secondary btn-sm px-3" data-i18n="exportCsv">Export CSV</button>
+          <a class="btn btn-primary btn-sm px-3 admin-only-btn" href="/receive-stock.html" hidden>+ Receive stock</a>
+        </div>
+      </div>
+
+      <div id="message" class="alert" role="alert" hidden></div>
+
+      <!-- KPI Strip -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span>Active batches</span>
+            <strong id="kpi-batch-count">—</strong>
+            <small id="kpi-batch-total" class="text-secondary">—</small>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span>Units remaining</span>
+            <strong id="kpi-batch-units">—</strong>
+            <small class="text-secondary">Across active lots</small>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span>Near expiry (≤ 7d)</span>
+            <strong id="kpi-batch-near" class="text-warning">—</strong>
+            <small class="text-secondary">Prioritize FEFO sales</small>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span>Expired batches</span>
+            <strong id="kpi-batch-expired" class="text-danger">—</strong>
+            <small id="kpi-batch-expired-units" class="text-secondary">—</small>
+          </div>
+        </div>
+      </div>
+
+      <section class="panel">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+          <div class="period-switcher" id="batch-status-tabs" role="group" aria-label="Filter batch status">
+            <button type="button" class="period-btn active" data-filter="all">All</button>
+            <button type="button" class="period-btn" data-filter="ok">Healthy</button>
+            <button type="button" class="period-btn" data-filter="near">Near expiry</button>
+            <button type="button" class="period-btn" data-filter="expired">Expired</button>
+            <button type="button" class="period-btn" data-filter="depleted">Depleted</button>
+            <button type="button" class="period-btn" data-filter="cancelled">Cancelled</button>
+          </div>
+          <div style="min-width: 240px; max-width: 340px; flex: 1">
+            <input id="batch-search" class="form-control form-control-sm" type="search" placeholder="Search product, supplier, or batch #..." aria-label="Search batches" />
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Batch #</th>
+                <th>Product</th>
+                <th>Supplier</th>
+                <th class="text-end">Remaining / Received</th>
+                <th class="text-end admin-only-col">Unit Cost</th>
+                <th>Expiry Date</th>
+                <th>Status</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="batches-tbody"></tbody>
+          </table>
+        </div>
+        <p id="batches-empty" class="text-secondary small text-center py-4 mb-0" hidden>No stock batches match the selected filter.</p>
+      </section>
+    </main>
+  </body>
+</html>

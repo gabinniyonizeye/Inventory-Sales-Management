@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Alerts Center — Inventory &amp; Sales</title>
+    <link rel="stylesheet" href="/lib/bootstrap/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="/css/site.css?v=10" />
+    <script src="/js/i18n-theme.js?v=2"></script>
+    <script src="/lib/bootstrap/js/bootstrap.bundle.min.js" defer></script>
+    <script src="/js/navigation.js?v=7" defer></script>
+    <script src="/js/alerts.js?v=1" defer></script>
+    <script src="/js/assistant-widget.js?v=2" defer></script>
+  </head>
+  <body>
+    <header id="site-header"></header>
+    <main class="container-fluid px-3 px-lg-4 py-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+        <div>
+          <p class="eyebrow mb-1">Operations Monitoring</p>
+          <h1 class="page-title mb-1" data-i18n="navAlerts">Alerts</h1>
+          <p class="text-secondary small mb-0">Prioritize expired removals, near-expiry FEFO stock, and low-stock replenishments.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <button id="export-alerts-csv" type="button" class="btn btn-outline-secondary btn-sm px-3" data-i18n="exportCsv">Export CSV</button>
+          <a class="btn btn-outline-primary btn-sm px-3" href="/batches.html">Stock Batches</a>
+          <a class="btn btn-primary btn-sm px-3 admin-only-btn" href="/receive-stock.html" hidden>+ Receive stock</a>
+        </div>
+      </div>
+
+      <div id="message" class="alert alert-danger" role="alert" hidden></div>
+
+      <!-- KPI Strip -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span>Total active alerts</span>
+            <strong id="kpi-alert-total">—</strong>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span>Expired batches</span>
+            <strong id="kpi-alert-expired" class="text-danger">—</strong>
+            <small class="text-secondary">Immediate quarantine</small>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span>Near expiry (≤ 7d)</span>
+            <strong id="kpi-alert-near" class="text-warning">—</strong>
+            <small class="text-secondary">Promote or transfer</small>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span>Low-stock SKUs</span>
+            <strong id="kpi-alert-low">—</strong>
+            <small class="text-secondary">At or below reorder</small>
+          </div>
+        </div>
+      </div>
+
+      <section class="panel">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+          <div class="period-switcher" id="alert-type-tabs" role="group" aria-label="Filter alert type">
+            <button type="button" class="period-btn active" data-type="all">All</button>
+            <button type="button" class="period-btn" data-type="expired">Expired</button>
+            <button type="button" class="period-btn" data-type="near">Near expiry</button>
+            <button type="button" class="period-btn" data-type="low">Low stock</button>
+          </div>
+          <div style="min-width: 240px; max-width: 340px; flex: 1">
+            <input id="alert-search" class="form-control form-control-sm" type="search" placeholder="Search product name..." aria-label="Search alerts" />
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Severity</th>
+                <th>Product</th>
+                <th class="text-end">Quantity</th>
+                <th>Expiry Date</th>
+                <th class="text-end">Recommended Action</th>
+              </tr>
+            </thead>
+            <tbody id="alerts-tbody"></tbody>
+          </table>
+        </div>
+        <p id="alerts-empty" class="text-secondary small text-center py-4 mb-0" hidden>All clear — no alerts match your filter.</p>
+      </section>
+    </main>
+  </body>
+</html>

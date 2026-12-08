@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Receive Stock — Inventory &amp; Sales</title>
+    <link rel="stylesheet" href="/lib/bootstrap/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="/css/site.css?v=10" />
+    <script src="/js/i18n-theme.js?v=2"></script>
+    <script src="/lib/bootstrap/js/bootstrap.bundle.min.js" defer></script>
+    <script src="/js/navigation.js?v=7" defer></script>
+    <script src="/js/receive-stock.js?v=1" defer></script>
+    <script src="/js/assistant-widget.js?v=2" defer></script>
+  </head>
+  <body>
+    <header id="site-header"></header>
+    <main class="container-fluid px-3 px-lg-4 py-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+        <div>
+          <p class="eyebrow mb-1" data-i18n="navInventory">Inventory</p>
+          <h1 class="page-title mb-1" data-i18n="navReceiveStock">Receive stock</h1>
+          <p class="text-secondary small mb-0">Log incoming supplier deliveries directly into branch inventory with FEFO expiry tracking.</p>
+        </div>
+        <div class="d-flex gap-2">
+          <a class="btn btn-outline-secondary btn-sm px-3" href="/suppliers.html">Manage Suppliers</a>
+          <a class="btn btn-outline-primary btn-sm px-3" href="/receipts.html">Receipt History →</a>
+        </div>
+      </div>
+
+      <div id="message" class="alert" role="alert" hidden></div>
+
+      <!-- Live Intake Summary Strip -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span>Product lines</span>
+            <strong id="intake-lines-count">1</strong>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span>Total units receiving</span>
+            <strong id="intake-units-total">0</strong>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span>Estimated receipt cost</span>
+            <strong id="intake-cost-total">0.00</strong>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span>Destination branch</span>
+            <strong id="intake-branch-preview" class="fs-5">—</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-4">
+        <!-- Main Intake Form -->
+        <div class="col-xl-8">
+          <section class="panel">
+            <h2 class="section-title mb-3">New stock receipt</h2>
+            <form id="receipt-form">
+              <div class="row g-3 mb-3">
+                <div class="col-md-4">
+                  <label class="form-label">Supplier
+                    <select id="receipt-supplier" class="form-select form-select-sm mt-1" required></select>
+                  </label>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label">Destination branch / warehouse
+                    <select id="receipt-branch" class="form-select form-select-sm mt-1" required></select>
+                  </label>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label">Reference / Notes
+                    <input id="receipt-notes" class="form-control form-control-sm mt-1" maxlength="250" placeholder="Invoice #, delivery ref..." />
+                  </label>
+                </div>
+              </div>
+
+              <div class="table-responsive mb-3">
+                <table class="table align-middle mb-0">
+                  <thead>
+                    <tr>
+                      <th>Product</th>
+                      <th style="width: 110px">Quantity</th>
+                      <th style="width: 130px">Unit cost</th>
+                      <th class="text-end" style="width: 120px">Line total</th>
+                      <th style="width: 155px">Expiry date</th>
+                      <th style="width: 80px"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="receipt-lines"></tbody>
+                </table>
+              </div>
+
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2 border-top">
+                <button type="button" id="add-line" class="btn btn-outline-primary btn-sm">+ Add product line</button>
+                <button type="submit" id="save-receipt-btn" class="btn btn-primary px-4">Save stock receipt</button>
+              </div>
+            </form>
+          </section>
+        </div>
+
+        <!-- Right Sidebar: Recent Receipts Preview -->
+        <div class="col-xl-4">
+          <section class="panel mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h2 class="section-title mb-0">Latest receipts</h2>
+              <a class="small fw-semibold text-decoration-none" href="/receipts.html">All receipts →</a>
+            </div>
+            <div id="recent-receipts-list"></div>
+          </section>
+
+          <section class="panel">
+            <h3 class="h6 fw-bold mb-2">FEFO intake checklist</h3>
+            <ul class="small text-secondary ps-3 mb-0">
+              <li class="mb-1">Enter accurate <strong>unit cost</strong> so profit margin &amp; expiry loss reports stay exact.</li>
+              <li class="mb-1">Always record <strong>expiry dates</strong> for perishables so POS deducts earliest-expiring stock first.</li>
+              <li>Select the target <strong>branch or warehouse</strong> where goods physically arrive.</li>
+            </ul>
+          </section>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

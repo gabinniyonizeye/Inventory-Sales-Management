@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Categories — Inventory &amp; Sales</title>
+    <link rel="stylesheet" href="/lib/bootstrap/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="/css/site.css?v=10" />
+    <script src="/js/i18n-theme.js?v=2"></script>
+    <script src="/lib/bootstrap/js/bootstrap.bundle.min.js" defer></script>
+    <script src="/js/navigation.js?v=7" defer></script>
+    <script src="/js/categories.js?v=1" defer></script>
+    <script src="/js/assistant-widget.js?v=2" defer></script>
+  </head>
+  <body>
+    <header id="site-header"></header>
+    <main class="container-fluid px-3 px-lg-4 py-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+        <div>
+          <p class="eyebrow mb-1" data-i18n="navInventory">Inventory</p>
+          <h1 class="page-title mb-1" data-i18n="navCategories">Categories</h1>
+          <p class="text-secondary small mb-0">Organize your product catalog into structured merchandise departments.</p>
+        </div>
+        <div class="d-flex gap-2">
+          <a class="btn btn-outline-primary btn-sm px-3" href="/products.html">View Products →</a>
+        </div>
+      </div>
+
+      <div id="message" class="alert" role="alert" hidden></div>
+
+      <!-- KPI Strip -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span>Total categories</span>
+            <strong id="kpi-cat-total">—</strong>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span>Active categories</span>
+            <strong id="kpi-cat-active" class="text-success">—</strong>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span>Inactive categories</span>
+            <strong id="kpi-cat-inactive">—</strong>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span>Categorized products</span>
+            <strong id="kpi-cat-products">—</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-4">
+        <!-- Categories Directory -->
+        <div class="col-xl-8 main-content-col">
+          <section class="panel">
+            <div class="row g-2 align-items-center mb-3">
+              <div class="col-md-7">
+                <input id="cat-search" class="form-control form-control-sm" type="search" placeholder="Search category name or description..." aria-label="Search categories" />
+              </div>
+              <div class="col-md-5">
+                <select id="cat-status-filter" class="form-select form-select-sm" aria-label="Filter category status">
+                  <option value="all">All categories</option>
+                  <option value="active">Active only</option>
+                  <option value="inactive">Inactive only</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Category</th>
+                    <th>Description</th>
+                    <th class="text-end">Products</th>
+                    <th>Status</th>
+                    <th class="text-end admin-only-col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="categories-tbody"></tbody>
+              </table>
+            </div>
+            <p id="categories-empty" class="text-secondary small text-center py-4 mb-0" hidden>No categories match your search.</p>
+          </section>
+        </div>
+
+        <!-- Admin Category Editor -->
+        <div class="col-xl-4 admin-sidebar-col">
+          <section id="category-editor" class="panel sticky-panel" hidden>
+            <h2 id="category-form-title" class="section-title mb-3">Add category</h2>
+            <form id="category-form" class="row g-3">
+              <input type="hidden" name="id" />
+              <div class="col-12">
+                <label class="form-label">Category name
+                  <input name="categoryName" class="form-control form-control-sm mt-1" maxlength="100" placeholder="e.g. Beverages, Dairy, Bakery" required />
+                </label>
+              </div>
+              <div class="col-12">
+                <label class="form-label">Description
+                  <textarea name="description" rows="3" class="form-control form-control-sm mt-1" maxlength="250" placeholder="Short summary of items in this category"></textarea>
+                </label>
+              </div>
+              <div class="col-12">
+                <label class="small fw-semibold"><input name="isActive" type="checkbox" checked /> Active category</label>
+              </div>
+              <div class="col-12 d-flex gap-2">
+                <button class="btn btn-primary btn-sm flex-grow-1" type="submit">Save category</button>
+                <button type="button" id="category-reset" class="btn btn-outline-secondary btn-sm">New</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

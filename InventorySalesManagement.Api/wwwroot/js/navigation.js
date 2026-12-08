@@ -29,47 +29,50 @@ header.innerHTML = `
             </a>
           </li>
           <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle" data-nav-match="/sales" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <a class="nav-link dropdown-toggle" data-nav-match="/sales.html,/sales-history,/sale-details" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
               <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
               <span data-i18n="navSales">Sales</span>
             </a>
             <ul class="dropdown-menu">
-              <li><a class="dropdown-item" href="/sales.html?v=3" data-i18n="navNewSale">New sale</a></li>
-              <li><a class="dropdown-item" href="/sales-history.html?v=3" data-i18n="navSalesHistory">Sales history</a></li>
+              <li><a class="dropdown-item" data-sub-match="/sales.html" href="/sales.html" data-i18n="navNewSale">New sale</a></li>
+              <li><a class="dropdown-item" data-sub-match="/sales-history.html" href="/sales-history.html" data-i18n="navSalesHistory">Sales history</a></li>
             </ul>
           </li>
           <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle" data-nav-match="/products,/stock" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <a class="nav-link dropdown-toggle" data-nav-match="/products,/categories,/batches,/suppliers,/receive-stock,/receipts,/stock" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
               <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
               <span data-i18n="navInventory">Inventory</span>
             </a>
             <ul class="dropdown-menu">
-              <li><a class="dropdown-item" href="/products.html?v=3" data-i18n="navProducts">Products</a></li>
-              <li><a class="dropdown-item" href="/products.html?v=3#categories-section" data-i18n="navCategories">Categories</a></li>
-              <li><a class="dropdown-item" href="/stock.html?v=3#batches-section" data-i18n="navBatches">Stock batches</a></li>
-              <li class="admin-only"><a class="dropdown-item" href="/stock.html?v=3#suppliers-section" data-i18n="navSuppliers">Suppliers</a></li>
-              <li class="admin-only"><a class="dropdown-item" href="/stock.html?v=3#receive-section" data-i18n="navReceiveStock">Receive stock</a></li>
-              <li class="admin-only"><a class="dropdown-item" href="/stock.html?v=3#receipts-section" data-i18n="navReceiptHistory">Receipt history</a></li>
+              <li><h6 class="dropdown-header">Catalog</h6></li>
+              <li><a class="dropdown-item" data-sub-match="/products.html" href="/products.html" data-i18n="navProducts">Products</a></li>
+              <li><a class="dropdown-item" data-sub-match="/categories.html" href="/categories.html" data-i18n="navCategories">Categories</a></li>
+              <li><hr class="dropdown-divider" /></li>
+              <li><h6 class="dropdown-header">Stock &amp; Inbound</h6></li>
+              <li><a class="dropdown-item" data-sub-match="/batches.html" href="/batches.html" data-i18n="navBatches">Stock batches</a></li>
+              <li class="admin-only"><a class="dropdown-item" data-sub-match="/suppliers.html" href="/suppliers.html" data-i18n="navSuppliers">Suppliers</a></li>
+              <li class="admin-only"><a class="dropdown-item" data-sub-match="/receive-stock.html" href="/receive-stock.html" data-i18n="navReceiveStock">Receive stock</a></li>
+              <li class="admin-only"><a class="dropdown-item" data-sub-match="/receipts.html" href="/receipts.html" data-i18n="navReceiptHistory">Receipt history</a></li>
             </ul>
           </li>
           <li class="nav-item">
-            <a class="nav-link" data-nav-match="/branches" href="/branches.html?v=1">
+            <a class="nav-link" data-nav-match="/branches" href="/branches.html">
               <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
               <span data-i18n="navBranches">Branches</span>
             </a>
           </li>
           <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle" data-nav-match="/reports" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <a class="nav-link dropdown-toggle" data-nav-match="/sales-report,/inventory-report,/reports" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
               <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
               <span data-i18n="navReports">Reports</span>
             </a>
             <ul class="dropdown-menu">
-              <li><a class="dropdown-item" href="/reports.html?v=4#sales-report" data-i18n="navSalesReport">Sales report</a></li>
-              <li><a class="dropdown-item" href="/reports.html?v=4#inventory-report" data-i18n="navInventoryReport">Inventory report</a></li>
+              <li><a class="dropdown-item" data-sub-match="/sales-report.html" href="/sales-report.html" data-i18n="navSalesReport">Sales report</a></li>
+              <li><a class="dropdown-item" data-sub-match="/inventory-report.html" href="/inventory-report.html" data-i18n="navInventoryReport">Inventory report</a></li>
             </ul>
           </li>
           <li class="nav-item">
-            <a class="nav-link" href="/reports.html?v=4#alerts-section">
+            <a class="nav-link" data-nav-match="/alerts" href="/alerts.html">
               <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
               <span data-i18n="navAlerts">Alerts</span>
               <span class="badge rounded-pill text-bg-danger" id="nav-alert-count" hidden></span>
@@ -103,6 +106,10 @@ function highlightActiveNav() {
       p === "/" ? path === "/" || path === "/index.html" : path.startsWith(p),
     );
     el.classList.toggle("active", matched);
+  });
+  header.querySelectorAll("[data-sub-match]").forEach((el) => {
+    const target = el.getAttribute("data-sub-match").toLowerCase();
+    el.classList.toggle("active", path === target);
   });
 }
 

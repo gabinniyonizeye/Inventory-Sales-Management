@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Receipt History — Inventory &amp; Sales</title>
+    <link rel="stylesheet" href="/lib/bootstrap/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="/css/site.css?v=10" />
+    <script src="/js/i18n-theme.js?v=2"></script>
+    <script src="/lib/bootstrap/js/bootstrap.bundle.min.js" defer></script>
+    <script src="/js/navigation.js?v=7" defer></script>
+    <script src="/js/receipts.js?v=1" defer></script>
+    <script src="/js/assistant-widget.js?v=2" defer></script>
+  </head>
+  <body>
+    <header id="site-header"></header>
+    <main class="container-fluid px-3 px-lg-4 py-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+        <div>
+          <p class="eyebrow mb-1" data-i18n="navInventory">Inventory</p>
+          <h1 class="page-title mb-1" data-i18n="navReceiptHistory">Receipt history</h1>
+          <p class="text-secondary small mb-0">Audit inbound supplier deliveries, inspect batch lines, and cancel unused receipts.</p>
+        </div>
+        <div class="d-flex gap-2">
+          <a class="btn btn-outline-secondary btn-sm px-3" href="/batches.html">Stock Batches</a>
+          <a class="btn btn-primary btn-sm px-3" href="/receive-stock.html">+ Receive stock</a>
+        </div>
+      </div>
+
+      <div id="message" class="alert" role="alert" hidden></div>
+
+      <!-- KPI Strip -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span>Total receipts</span>
+            <strong id="kpi-rcpt-total">—</strong>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span>Active receipts</span>
+            <strong id="kpi-rcpt-active" class="text-success">—</strong>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span>Cancelled receipts</span>
+            <strong id="kpi-rcpt-cancelled">—</strong>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span>Latest intake</span>
+            <strong id="kpi-rcpt-latest" class="fs-5">—</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-4">
+        <!-- Master List -->
+        <div class="col-xl-7">
+          <section class="panel">
+            <div class="row g-2 align-items-center mb-3">
+              <div class="col-md-7">
+                <input id="receipt-search" class="form-control form-control-sm" type="search" placeholder="Search receipt #, supplier, receiver, or notes..." aria-label="Search receipts" />
+              </div>
+              <div class="col-md-5">
+                <select id="receipt-status-filter" class="form-select form-select-sm" aria-label="Filter receipt status">
+                  <option value="all">All receipts</option>
+                  <option value="active">Active only</option>
+                  <option value="cancelled">Cancelled only</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Receipt #</th>
+                    <th>Date</th>
+                    <th>Supplier</th>
+                    <th>Received by</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="receipts-tbody"></tbody>
+              </table>
+            </div>
+            <p id="receipts-empty" class="text-secondary small text-center py-4 mb-0" hidden>No stock receipts match your filter.</p>
+          </section>
+        </div>
+
+        <!-- Detail Inspector -->
+        <div class="col-xl-5">
+          <section class="panel sticky-panel">
+            <h2 class="section-title mb-3">Receipt line inspector</h2>
+            <div id="receipt-detail-empty" class="text-secondary small py-4 text-center">
+              Select a receipt on the left to inspect its delivered products, batch quantities, unit costs, and expiry dates.
+            </div>
+            <div id="receipt-detail-content" hidden>
+              <div class="d-flex justify-content-between align-items-start gap-2 mb-3 pb-2 border-bottom">
+                <div>
+                  <h3 id="detail-title" class="h5 fw-bold mb-1"></h3>
+                  <div id="detail-meta" class="small text-secondary"></div>
+                </div>
+                <span id="detail-status-pill"></span>
+              </div>
+              <p id="detail-notes" class="small bg-light border rounded p-2 mb-3" hidden></p>
+              <div id="detail-cancel-box" class="alert alert-warning small py-2 mb-3" hidden></div>
+              <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                  <thead>
+                    <tr>
+                      <th>Product</th>
+                      <th class="text-end">Qty</th>
+                      <th class="text-end">Cost</th>
+                      <th>Expiry</th>
+                    </tr>
+                  </thead>
+                  <tbody id="detail-lines-tbody"></tbody>
+                </table>
+              </div>
+              <div class="d-flex justify-content-between align-items-center pt-3 mt-3 border-top fw-semibold small">
+                <span>Total received cost</span>
+                <span id="detail-total-cost" class="tabular-nums fs-6">—</span>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

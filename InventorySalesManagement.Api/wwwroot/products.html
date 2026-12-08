@@ -3,13 +3,13 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Products &amp; Categories — Inventory &amp; Sales</title>
+    <title>Products — Inventory &amp; Sales</title>
     <link rel="stylesheet" href="/lib/bootstrap/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="/css/site.css?v=9" />
+    <link rel="stylesheet" href="/css/site.css?v=10" />
     <script src="/js/i18n-theme.js?v=2"></script>
     <script src="/lib/bootstrap/js/bootstrap.bundle.min.js" defer></script>
-    <script src="/js/navigation.js?v=6" defer></script>
-    <script src="/js/products.js?v=3" defer></script>
+    <script src="/js/navigation.js?v=7" defer></script>
+    <script src="/js/products.js?v=4" defer></script>
     <script src="/js/assistant-widget.js?v=2" defer></script>
   </head>
   <body>
@@ -18,90 +18,102 @@
       <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
         <div>
           <p class="eyebrow mb-1" data-i18n="navInventory">Inventory</p>
-          <h1 class="page-title mb-0" data-i18n="manageProductsTitle">Products &amp; Categories</h1>
+          <h1 class="page-title mb-1" data-i18n="navProducts">Products</h1>
+          <p class="text-secondary small mb-0">Manage SKU pricing, reorder thresholds, and live branch stock availability.</p>
         </div>
-        <div class="page-jump-pills">
-          <a href="#products-section" data-i18n="navProducts">Products</a>
-          <a href="#categories-section" data-i18n="navCategories">Categories</a>
+        <div class="d-flex flex-wrap gap-2">
+          <button id="export-products-csv" type="button" class="btn btn-outline-secondary btn-sm px-3" data-i18n="exportCsv">Export CSV</button>
+          <a class="btn btn-outline-primary btn-sm px-3" href="/categories.html" data-i18n="navCategories">Categories</a>
+          <a class="btn btn-primary btn-sm px-3 admin-only-btn" href="/receive-stock.html" hidden>+ Receive stock</a>
         </div>
       </div>
 
       <div id="message" class="alert" role="alert" hidden></div>
 
+      <!-- KPI Strip -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span>Total SKUs</span>
+            <strong id="kpi-total-skus">—</strong>
+            <small id="kpi-active-skus" class="text-secondary">—</small>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span>Total available units</span>
+            <strong id="kpi-total-units">—</strong>
+            <small class="text-secondary">Across filtered scope</small>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span>Low-stock items</span>
+            <strong id="kpi-low-skus" class="text-danger">—</strong>
+            <small class="text-secondary">At or below reorder level</small>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span>Estimated stock value</span>
+            <strong id="kpi-stock-value">—</strong>
+            <small class="text-secondary">Available qty × selling price</small>
+          </div>
+        </div>
+      </div>
+
       <div class="row g-4">
-        <!-- Left Column: Product Catalog & Category List -->
+        <!-- Product Catalog -->
         <div class="col-xl-8 main-content-col">
-          <section id="products-section" class="panel mb-4">
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-              <h2 class="section-title mb-0" data-i18n="navProducts">Products</h2>
-              <div style="min-width: 220px; max-width: 320px; flex: 1">
-                <input id="search" class="form-control form-control-sm" type="search" placeholder="Search products..." aria-label="Search products" />
+          <section id="products-section" class="panel">
+            <div class="row g-2 align-items-center mb-3">
+              <div class="col-md-5">
+                <input id="search" class="form-control form-control-sm" type="search" placeholder="Search product name or unit..." aria-label="Search products" />
+              </div>
+              <div class="col-sm-6 col-md-4">
+                <select id="filter-category" class="form-select form-select-sm" aria-label="Filter by category">
+                  <option value="">All categories</option>
+                </select>
+              </div>
+              <div class="col-sm-6 col-md-3">
+                <select id="filter-status" class="form-select form-select-sm" aria-label="Filter by stock status">
+                  <option value="all">All statuses</option>
+                  <option value="low">Low stock only</option>
+                  <option value="ok">Healthy stock</option>
+                  <option value="inactive">Inactive only</option>
+                </select>
               </div>
             </div>
+
             <div class="table-responsive">
               <table class="table table-hover align-middle mb-0">
                 <thead>
                   <tr>
                     <th>Product</th>
                     <th>Category</th>
-                    <th>Price</th>
-                    <th>Stock</th>
+                    <th class="text-end">Price</th>
+                    <th class="text-end">Available</th>
+                    <th class="text-end">Reorder</th>
                     <th>Status</th>
-                    <th>Actions</th>
+                    <th class="text-end admin-only-col">Actions</th>
                   </tr>
                 </thead>
                 <tbody id="products"></tbody>
               </table>
             </div>
-          </section>
-
-          <section class="panel">
-            <h2 id="categories-section" class="section-title mb-3" data-i18n="navCategories">Categories</h2>
-            <div class="table-responsive mb-3">
-              <table class="table table-hover align-middle mb-0">
-                <thead>
-                  <tr>
-                    <th>Name</th>
-                    <th>Description</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody id="categories"></tbody>
-              </table>
-            </div>
-            <form id="category-form" class="row g-3 pt-3 border-top" hidden>
-              <input type="hidden" name="id" />
-              <div class="col-md-5">
-                <label class="form-label">Name
-                  <input name="categoryName" class="form-control form-control-sm mt-1" maxlength="100" required />
-                </label>
-              </div>
-              <div class="col-md-5">
-                <label class="form-label">Description
-                  <input name="description" class="form-control form-control-sm mt-1" maxlength="250" />
-                </label>
-              </div>
-              <div class="col-md-2 d-flex align-items-end pb-2">
-                <label class="small fw-semibold"><input name="isActive" type="checkbox" checked /> Active</label>
-              </div>
-              <div class="col-12 d-flex gap-2">
-                <button class="btn btn-primary btn-sm">Save category</button>
-                <button type="button" id="category-reset" class="btn btn-outline-secondary btn-sm">New category</button>
-              </div>
-            </form>
+            <p id="products-empty" class="text-secondary small text-center py-4 mb-0" hidden>No products match your filters.</p>
           </section>
         </div>
 
-        <!-- Right Column: Admin Product Editor -->
+        <!-- Admin Product Editor -->
         <div class="col-xl-4 admin-sidebar-col">
-          <section id="product-editor" class="panel" hidden>
+          <section id="product-editor" class="panel sticky-panel" hidden>
             <h2 id="product-title" class="section-title mb-3">Add product</h2>
             <form id="product-form" class="row g-3">
               <input name="id" type="hidden" />
               <div class="col-12">
-                <label class="form-label">Name
-                  <input name="productName" class="form-control form-control-sm mt-1" maxlength="150" required />
+                <label class="form-label">Product name
+                  <input name="productName" class="form-control form-control-sm mt-1" maxlength="150" placeholder="e.g. Fresh Milk 1L" required />
                 </label>
               </div>
               <div class="col-12">
@@ -116,7 +128,7 @@
               </div>
               <div class="col-sm-6">
                 <label class="form-label">Unit
-                  <input name="unit" class="form-control form-control-sm mt-1" maxlength="30" required />
+                  <input name="unit" class="form-control form-control-sm mt-1" maxlength="30" placeholder="Bottle, Bag, Box..." required />
                 </label>
               </div>
               <div class="col-sm-6">
@@ -125,11 +137,11 @@
                 </label>
               </div>
               <div class="col-sm-6 d-flex align-items-end pb-2">
-                <label class="small fw-semibold"><input name="isActive" type="checkbox" checked /> Active</label>
+                <label class="small fw-semibold"><input name="isActive" type="checkbox" checked /> Active SKU</label>
               </div>
               <div class="col-12 d-flex gap-2">
-                <button class="btn btn-primary btn-sm flex-grow-1">Save product</button>
-                <button type="button" id="product-reset" class="btn btn-outline-secondary btn-sm">New product</button>
+                <button class="btn btn-primary btn-sm flex-grow-1" type="submit">Save product</button>
+                <button type="button" id="product-reset" class="btn btn-outline-secondary btn-sm">New</button>
               </div>
             </form>
           </section>

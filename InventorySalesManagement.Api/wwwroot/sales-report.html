@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sales Report — Inventory &amp; Sales</title>
+    <link rel="stylesheet" href="/lib/bootstrap/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="/css/site.css?v=10" />
+    <script src="/js/i18n-theme.js?v=2"></script>
+    <script src="/lib/bootstrap/js/bootstrap.bundle.min.js" defer></script>
+    <script src="/js/navigation.js?v=7" defer></script>
+    <script src="/js/sales-report.js?v=1" defer></script>
+    <script src="/js/assistant-widget.js?v=2" defer></script>
+  </head>
+  <body>
+    <header id="site-header"></header>
+    <main class="container-fluid px-3 px-lg-4 py-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+        <div>
+          <p class="eyebrow mb-1" data-i18n="navReports">Reports</p>
+          <h1 class="page-title mb-1" data-i18n="navSalesReport">Sales report</h1>
+          <p id="report-period" class="text-secondary small mb-0">Analyze revenue velocity, order volume, and top-performing SKUs.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2 report-actions">
+          <button id="export-sales-csv" type="button" class="btn btn-outline-secondary btn-sm px-3" data-i18n="exportCsv">Export CSV</button>
+          <button id="export-pdf" type="button" class="btn btn-outline-primary btn-sm px-3" disabled>Print / Save PDF</button>
+          <a class="btn btn-primary btn-sm px-3" href="/inventory-report.html">Inventory Report →</a>
+        </div>
+      </div>
+
+      <div id="message" class="alert alert-danger" role="alert" hidden></div>
+
+      <!-- Filter Toolbar -->
+      <section class="panel mb-4 report-actions">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+          <div class="period-switcher" role="group" aria-label="Quick periods">
+            <button type="button" class="period-btn active" data-period="daily">Today</button>
+            <button type="button" class="period-btn" data-period="weekly">Last 7 days</button>
+            <button type="button" class="period-btn" data-period="monthly">This month</button>
+            <button type="button" class="period-btn" data-period="30d">Last 30 days</button>
+          </div>
+          <form id="dates" class="d-flex flex-wrap align-items-end gap-2">
+            <div>
+              <label class="form-label mb-1">From</label>
+              <input id="from" type="date" class="form-control form-control-sm" required />
+            </div>
+            <div>
+              <label class="form-label mb-1">To</label>
+              <input id="to" type="date" class="form-control form-control-sm" required />
+            </div>
+            <button class="btn btn-primary btn-sm px-3" type="submit">Apply range</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- KPI Strip -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span>Total revenue</span>
+            <strong id="kpi-sr-revenue">—</strong>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span>Transactions</span>
+            <strong id="kpi-sr-tx">—</strong>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span>Average order value</span>
+            <strong id="kpi-sr-aov">—</strong>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span>Top product</span>
+            <strong id="kpi-sr-top" class="fs-5 text-truncate">—</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Visual Chart + Breakdown Tables -->
+      <section id="sales-report-section" class="panel mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="section-title mb-0">Daily revenue trend</h2>
+          <span id="report-total" class="small fw-semibold text-secondary"></span>
+        </div>
+        <div id="sr-chart" class="svg-chart-wrap mb-4"></div>
+
+        <div class="row g-4">
+          <div class="col-lg-5">
+            <h3 class="h6 fw-bold mb-2">Daily sales breakdown</h3>
+            <div class="table-responsive">
+              <table class="table table-sm table-hover align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th class="text-end">Orders</th>
+                    <th class="text-end">Revenue</th>
+                  </tr>
+                </thead>
+                <tbody id="sr-days-tbody"></tbody>
+              </table>
+            </div>
+            <p id="sr-days-empty" class="text-secondary small py-3 mb-0" hidden>No sales recorded in this period.</p>
+          </div>
+          <div class="col-lg-7">
+            <h3 class="h6 fw-bold mb-2">Products sold leaderboard</h3>
+            <div class="table-responsive">
+              <table class="table table-sm table-hover align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th class="text-end">Units sold</th>
+                    <th class="text-end">Revenue</th>
+                    <th style="width: 120px">Share</th>
+                  </tr>
+                </thead>
+                <tbody id="sr-products-tbody"></tbody>
+              </table>
+            </div>
+            <p id="sr-products-empty" class="text-secondary small py-3 mb-0" hidden>No products sold in this period.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

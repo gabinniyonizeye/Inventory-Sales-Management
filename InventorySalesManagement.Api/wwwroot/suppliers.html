@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Suppliers — Inventory &amp; Sales</title>
+    <link rel="stylesheet" href="/lib/bootstrap/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="/css/site.css?v=10" />
+    <script src="/js/i18n-theme.js?v=2"></script>
+    <script src="/lib/bootstrap/js/bootstrap.bundle.min.js" defer></script>
+    <script src="/js/navigation.js?v=7" defer></script>
+    <script src="/js/suppliers.js?v=1" defer></script>
+    <script src="/js/assistant-widget.js?v=2" defer></script>
+  </head>
+  <body>
+    <header id="site-header"></header>
+    <main class="container-fluid px-3 px-lg-4 py-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+        <div>
+          <p class="eyebrow mb-1" data-i18n="navInventory">Inventory</p>
+          <h1 class="page-title mb-1" data-i18n="navSuppliers">Suppliers</h1>
+          <p class="text-secondary small mb-0">Manage approved vendors, contact details, and procurement status.</p>
+        </div>
+        <div class="d-flex gap-2">
+          <a class="btn btn-primary btn-sm px-3" href="/receive-stock.html">+ Receive stock</a>
+        </div>
+      </div>
+
+      <div id="message" class="alert" role="alert" hidden></div>
+
+      <!-- KPI Strip -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span>Total suppliers</span>
+            <strong id="kpi-sup-total">—</strong>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span>Active vendors</span>
+            <strong id="kpi-sup-active" class="text-success">—</strong>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span>Inactive vendors</span>
+            <strong id="kpi-sup-inactive">—</strong>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span>With email contact</span>
+            <strong id="kpi-sup-email">—</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-xl-8">
+          <section class="panel">
+            <div class="row g-2 align-items-center mb-3">
+              <div class="col-md-7">
+                <input id="supplier-search" class="form-control form-control-sm" type="search" placeholder="Search supplier name, phone, email, or address..." aria-label="Search suppliers" />
+              </div>
+              <div class="col-md-5">
+                <select id="supplier-status-filter" class="form-select form-select-sm" aria-label="Filter supplier status">
+                  <option value="all">All suppliers</option>
+                  <option value="active">Active only</option>
+                  <option value="inactive">Inactive only</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Supplier</th>
+                    <th>Phone</th>
+                    <th>Email</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="suppliers-tbody"></tbody>
+              </table>
+            </div>
+            <p id="suppliers-empty" class="text-secondary small text-center py-4 mb-0" hidden>No suppliers match your search.</p>
+          </section>
+        </div>
+
+        <div class="col-xl-4">
+          <section class="panel sticky-panel">
+            <h2 id="supplier-form-title" class="section-title mb-3">Add supplier</h2>
+            <form id="supplier-form" class="row g-3">
+              <input name="id" type="hidden" />
+              <div class="col-12">
+                <label class="form-label">Supplier name
+                  <input name="supplierName" class="form-control form-control-sm mt-1" maxlength="150" placeholder="e.g. Kigali Fresh Distributors" required />
+                </label>
+              </div>
+              <div class="col-sm-6">
+                <label class="form-label">Phone
+                  <input name="phone" class="form-control form-control-sm mt-1" maxlength="30" placeholder="+250 788 ..." />
+                </label>
+              </div>
+              <div class="col-sm-6">
+                <label class="form-label">Email
+                  <input name="email" type="email" class="form-control form-control-sm mt-1" maxlength="150" placeholder="orders@vendor.com" />
+                </label>
+              </div>
+              <div class="col-12">
+                <label class="form-label">Address
+                  <input name="address" class="form-control form-control-sm mt-1" maxlength="250" placeholder="Street, City, Country" />
+                </label>
+              </div>
+              <div class="col-12">
+                <label class="small fw-semibold"><input name="isActive" type="checkbox" checked /> Active vendor</label>
+              </div>
+              <div class="col-12 d-flex gap-2">
+                <button class="btn btn-primary btn-sm flex-grow-1" type="submit">Save supplier</button>
+                <button type="button" id="supplier-reset" class="btn btn-outline-secondary btn-sm">New</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>
