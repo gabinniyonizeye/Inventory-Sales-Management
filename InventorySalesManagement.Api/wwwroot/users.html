@@ -3,66 +3,85 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Manage users</title>
+    <title>Manage Users — Inventory &amp; Sales</title>
     <link rel="stylesheet" href="/lib/bootstrap/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="/css/site.css?v=8" />
+    <link rel="stylesheet" href="/css/site.css?v=9" />
     <script src="/js/i18n-theme.js?v=2"></script>
     <script src="/lib/bootstrap/js/bootstrap.bundle.min.js" defer></script>
-    <script src="/js/navigation.js?v=5" defer></script>
-
+    <script src="/js/navigation.js?v=6" defer></script>
     <script src="/js/users.js?v=3" defer></script>
     <script src="/js/assistant-widget.js?v=2" defer></script>
   </head>
   <body>
     <header id="site-header"></header>
-    <main class="container py-4">
-      <h1 class="h3">Manage users</h1>
-      <div id="message" class="alert" hidden></div>
-      <div class="card card-body my-3">
-        <div class="table-responsive">
-          <table class="table">
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Username</th>
-                <th>Role</th>
-                <th>Status</th>
-                <th>MFA</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody id="users"></tbody>
-          </table>
-        </div>
+    <main class="container-fluid px-3 px-lg-4 py-4">
+      <div class="mb-4">
+        <p class="eyebrow mb-1">Security &amp; Access Control</p>
+        <h1 class="page-title mb-0" data-i18n="manageUsersTitle">Manage users</h1>
       </div>
-      <div class="card card-body">
-        <h2 id="form-title" class="h5">Add user</h2>
-        <!-- The same form is used to add a user or edit an existing user. -->
-        <form id="user-form">
-          <input name="id" type="hidden" />
-          <label class="form-label">Full name
-            <input class="form-control" name="fullName" maxlength="150" required />
-          </label>
-          <label id="username-field" class="form-label">Username
-            <input class="form-control" name="userName" maxlength="100" required />
-          </label>
-          <label id="password-field" class="form-label">Password
-            <input class="form-control" type="password" name="password" minlength="10" maxlength="100" required />
-          </label>
-          <label class="form-label">Role
-            <select class="form-select" name="role">
-              <option>Sales Staff</option>
-              <option>Administrator</option>
-            </select>
-          </label>
-          <label id="active-field" hidden><input type="checkbox" name="isActive" checked /> Active</label>
-          <div>
-            <button class="btn btn-primary">Save</button>
-            <button type="button" class="btn btn-outline-secondary" id="reset-user-form">
-              New user
-            </button>
-          </div>
-        </form>
+
+      <div id="message" class="alert" hidden></div>
+
+      <div class="row g-4">
+        <div class="col-xl-8">
+          <section class="panel">
+            <h2 class="section-title mb-3">Team Accounts &amp; MFA Status</h2>
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Username</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>MFA</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="users"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <div class="col-xl-4">
+          <section class="panel">
+            <h2 id="form-title" class="section-title mb-3">Add user</h2>
+            <form id="user-form" class="row g-3">
+              <input name="id" type="hidden" />
+              <div class="col-12">
+                <label class="form-label">Full name
+                  <input class="form-control form-control-sm mt-1" name="fullName" maxlength="150" required />
+                </label>
+              </div>
+              <div id="username-field" class="col-12">
+                <label class="form-label">Username
+                  <input class="form-control form-control-sm mt-1" name="userName" maxlength="100" required />
+                </label>
+              </div>
+              <div id="password-field" class="col-12">
+                <label class="form-label">Password
+                  <input class="form-control form-control-sm mt-1" type="password" name="password" minlength="10" maxlength="100" required />
+                </label>
+              </div>
+              <div class="col-12">
+                <label class="form-label">Role
+                  <select class="form-select form-select-sm mt-1" name="role">
+                    <option>Sales Staff</option>
+                    <option>Administrator</option>
+                  </select>
+                </label>
+              </div>
+              <div id="active-field" class="col-12" hidden>
+                <label class="small fw-semibold"><input type="checkbox" name="isActive" checked /> Active</label>
+              </div>
+              <div class="col-12 d-flex gap-2">
+                <button class="btn btn-primary btn-sm flex-grow-1">Save</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" id="reset-user-form">New user</button>
+              </div>
+            </form>
+          </section>
+        </div>
       </div>
     </main>
   </body>

@@ -63,6 +63,22 @@
   --chart-grid: #1e2d4a;
 }
 
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[id] {
+  scroll-margin-top: calc(var(--nav-offset, 68px) + 16px);
+}
+
 body {
   background-color: var(--bg-canvas);
   background-image: var(--bg-canvas-accent);
@@ -71,6 +87,47 @@ body {
   font-family: "Inter", "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   min-height: 100vh;
+}
+
+body:has(#site-header) {
+  padding-top: var(--nav-offset, 66px);
+}
+
+.admin-sidebar-col:not(:has(> :not([hidden]))) {
+  display: none;
+}
+
+.row:has(> .admin-sidebar-col:not(:has(> :not([hidden])))) > .main-content-col {
+  flex: 0 0 auto;
+  width: 100%;
+}
+
+#receipt-lines select.product {
+  min-width: 180px;
+}
+
+#receipt-lines input.quantity,
+#receipt-lines input.cost {
+  min-width: 96px;
+}
+
+#receipt-lines input.expiry {
+  min-width: 140px;
+}
+
+main {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+#site-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1040;
+  width: 100%;
 }
 
 body,
@@ -95,26 +152,25 @@ td.text-end {
    ============================================================================ */
 
 .app-header {
-  position: sticky;
-  top: 0;
-  z-index: 1030;
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  width: 100%;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border-color);
   box-shadow: var(--shadow-sm);
-  padding-block: 0.55rem;
+  padding-block: 0.45rem;
 }
 
 .app-brand {
   font-weight: 800;
-  font-size: 1.02rem;
+  font-size: 0.98rem;
   letter-spacing: -0.02em;
   display: inline-flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.55rem;
   color: var(--text-main) !important;
-  margin-right: 1.25rem;
+  margin-right: 0.75rem;
+  white-space: nowrap;
 }
 
 .brand-mark {
@@ -139,14 +195,15 @@ td.text-end {
 }
 
 .navbar .nav-link {
-  font-size: 0.86rem;
+  font-size: 0.83rem;
   font-weight: 600;
   color: var(--text-muted);
   border-radius: 0.55rem;
-  padding: 0.42rem 0.72rem !important;
+  padding: 0.38rem 0.56rem !important;
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.35rem;
+  white-space: nowrap;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
@@ -194,14 +251,67 @@ td.text-end {
 }
 
 .header-control-select {
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 600;
-  padding: 0.3rem 1.7rem 0.3rem 0.6rem;
+  padding: 0.28rem 1.55rem 0.28rem 0.5rem;
   border-radius: 0.6rem;
   background-color: var(--surface-subtle);
   border-color: var(--border-color);
   color: var(--text-main);
   width: auto;
+  max-width: 145px;
+  text-overflow: ellipsis;
+}
+
+.user-name-clip {
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.page-jump-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.page-jump-pills a {
+  text-decoration: none;
+  font-size: 0.8rem;
+  font-weight: 650;
+  padding: 0.32rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: var(--surface);
+  color: var(--text-muted);
+}
+
+.page-jump-pills a:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+#alerts,
+#days,
+#sold,
+#inventory,
+#receipt-detail {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.panel label.form-label,
+.card label.form-label {
+  display: block;
+  width: 100%;
+  font-size: 0.84rem;
+  font-weight: 600;
+  margin-bottom: 0.35rem;
 }
 
 .theme-toggle-btn {

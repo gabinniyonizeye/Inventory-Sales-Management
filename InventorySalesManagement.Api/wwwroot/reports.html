@@ -3,49 +3,76 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Alerts and reports</title>
+    <title>Alerts &amp; Reports — Inventory &amp; Sales</title>
     <link rel="stylesheet" href="/lib/bootstrap/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="/css/site.css?v=8" />
+    <link rel="stylesheet" href="/css/site.css?v=9" />
     <script src="/js/i18n-theme.js?v=2"></script>
     <script src="/lib/bootstrap/js/bootstrap.bundle.min.js" defer></script>
-    <script src="/js/navigation.js?v=5" defer></script>
-
+    <script src="/js/navigation.js?v=6" defer></script>
     <script src="/js/reports.js?v=3" defer></script>
     <script src="/js/assistant-widget.js?v=2" defer></script>
   </head>
   <body>
     <header id="site-header"></header>
-    <main class="container py-4">
-      <h1 class="h3">Alerts and reports</h1>
-      <div id="message" class="alert alert-danger" hidden></div>
-      <section class="card card-body my-3">
-        <h2 id="alerts-section" class="h5">Stock alerts</h2>
-        <p class="text-secondary">Near expiry means within seven days.</p>
-        <div id="alerts"></div>
-      </section>
-      <section class="card card-body my-3" id="sales-report-section">
-        <h2 id="sales-report" class="h5">Sales report</h2>
-        <div class="report-actions d-flex flex-wrap gap-2 mb-3">
-          <button type="button" class="btn btn-outline-primary btn-sm" data-period="daily">Today</button>
-          <button type="button" class="btn btn-outline-primary btn-sm" data-period="weekly">Last 7 days</button>
-          <button type="button" class="btn btn-outline-primary btn-sm" data-period="monthly">This month</button>
+    <main class="container-fluid px-3 px-lg-4 py-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+        <div>
+          <p class="eyebrow mb-1" data-i18n="navReports">Reports</p>
+          <h1 class="page-title mb-0" data-i18n="reportsTitle">Business Reports &amp; Alerts</h1>
         </div>
-        <form id="dates" class="d-flex flex-wrap gap-2 mb-3">
-          <label>From <input type="date" id="from" class="form-control" required /></label>
-          <label>To <input type="date" id="to" class="form-control" required /></label>
-          <button class="btn btn-primary align-self-end">Show report</button>
-          <button type="button" id="export-pdf" class="btn btn-outline-primary align-self-end" disabled>Export to PDF</button>
+        <div class="page-jump-pills">
+          <a href="#alerts-section" data-i18n="navAlerts">Alerts</a>
+          <a href="#sales-report" data-i18n="navSalesReport">Sales report</a>
+          <a href="#inventory-report" data-i18n="navInventoryReport">Inventory report</a>
+        </div>
+      </div>
+
+      <div id="message" class="alert alert-danger" hidden></div>
+
+      <section class="panel mb-4">
+        <h2 id="alerts-section" class="section-title mb-1">Stock alerts</h2>
+        <p class="text-secondary small mb-3">Near expiry means within seven days.</p>
+        <div id="alerts" class="table-responsive"></div>
+      </section>
+
+      <section class="panel mb-4" id="sales-report-section">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h2 id="sales-report" class="section-title mb-0" data-i18n="navSalesReport">Sales report</h2>
+          <div class="report-actions d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-outline-primary btn-sm" data-period="daily">Today</button>
+            <button type="button" class="btn btn-outline-primary btn-sm" data-period="weekly">Last 7 days</button>
+            <button type="button" class="btn btn-outline-primary btn-sm" data-period="monthly">This month</button>
+          </div>
+        </div>
+        <form id="dates" class="row g-2 align-items-end mb-3">
+          <div class="col-sm-4 col-md-3">
+            <label class="form-label mb-0">From <input type="date" id="from" class="form-control form-control-sm mt-1" required /></label>
+          </div>
+          <div class="col-sm-4 col-md-3">
+            <label class="form-label mb-0">To <input type="date" id="to" class="form-control form-control-sm mt-1" required /></label>
+          </div>
+          <div class="col-sm-4 col-md-6 d-flex flex-wrap gap-2">
+            <button class="btn btn-primary btn-sm">Show report</button>
+            <button type="button" id="export-pdf" class="btn btn-outline-primary btn-sm" disabled>Export to PDF</button>
+          </div>
         </form>
         <p class="report-hint text-secondary small">Choose a period, then use Export to PDF and select “Save as PDF” in the print window.</p>
-        <div class="report-summary"><p id="report-period" class="mb-1"></p><p id="report-total" class="fw-semibold"></p></div>
-        <h3 class="h6">Daily sales</h3>
-        <div id="days"></div>
-        <h3 class="h6 mt-3">Products sold</h3>
-        <div id="sold"></div>
+        <div class="report-summary mb-3"><p id="report-period" class="mb-1"></p><p id="report-total" class="fw-semibold"></p></div>
+        <div class="row g-4">
+          <div class="col-lg-6">
+            <h3 class="h6 fw-bold mb-2">Daily sales</h3>
+            <div id="days" class="table-responsive"></div>
+          </div>
+          <div class="col-lg-6">
+            <h3 class="h6 fw-bold mb-2">Products sold</h3>
+            <div id="sold" class="table-responsive"></div>
+          </div>
+        </div>
       </section>
-      <section class="card card-body my-3">
-        <h2 id="inventory-report" class="h5">Inventory report</h2>
-        <div id="inventory"></div>
+
+      <section class="panel">
+        <h2 id="inventory-report" class="section-title mb-3" data-i18n="navInventoryReport">Inventory report</h2>
+        <div id="inventory" class="table-responsive"></div>
       </section>
     </main>
   </body>

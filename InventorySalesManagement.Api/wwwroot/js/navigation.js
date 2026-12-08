@@ -1,13 +1,13 @@
 // Executive Navigation Shell with SVG Icons, Active States, Theme, EN/FR/RW Language, and Branch Switcher.
 const header = document.getElementById("site-header");
 header.innerHTML = `
-  <nav class="navbar navbar-expand-lg app-header">
-    <div class="container-fluid px-lg-4">
+  <nav class="navbar navbar-expand-xl app-header">
+    <div class="container-fluid px-3 px-lg-4">
       <a class="navbar-brand app-brand" href="/">
         <span class="brand-mark small-mark">IS</span>
         <span data-i18n="brandName">Inventory &amp; Sales</span>
       </a>
-      <div class="d-flex align-items-center gap-2 order-lg-3 ms-auto ms-lg-3 header-controls">
+      <div class="d-flex align-items-center gap-2 order-xl-3 ms-auto ms-xl-2 header-controls">
         <select id="nav-branch-select" class="form-select form-select-sm header-control-select" data-i18n-title="switchBranchTitle" title="Active branch filter" hidden></select>
         <select id="nav-lang-select" class="form-select form-select-sm header-control-select" aria-label="Language" data-i18n-title="switchLangTitle" title="Switch language">
           <option value="en">EN</option>
@@ -20,7 +20,7 @@ header.innerHTML = `
         </button>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#main-navigation" aria-controls="main-navigation" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
       </div>
-      <div class="collapse navbar-collapse order-lg-2" id="main-navigation" hidden>
+      <div class="collapse navbar-collapse order-xl-2" id="main-navigation" hidden>
         <ul class="navbar-nav me-auto gap-lg-1">
           <li class="nav-item">
             <a class="nav-link" data-nav-match="/" href="/">
@@ -82,10 +82,10 @@ header.innerHTML = `
             </a>
           </li>
         </ul>
-        <div class="d-flex align-items-center gap-2">
-          <div class="user-pill">
+        <div class="d-flex align-items-center gap-2 mt-2 mt-xl-0">
+          <div class="user-pill" id="nav-user-pill">
             <span id="nav-user-avatar" class="user-avatar">U</span>
-            <span id="nav-user" class="small fw-semibold text-nowrap"></span>
+            <span id="nav-user" class="small fw-semibold user-name-clip"></span>
           </div>
           <button id="nav-logout" class="btn btn-outline-secondary btn-sm text-nowrap" type="button" data-i18n="navSignOut">Sign out</button>
         </div>
@@ -244,7 +244,10 @@ async function updateNavigation(user, options) {
     return;
   }
   const fullName = user.fullName || "User";
-  document.getElementById("nav-user").textContent = `${fullName} · ${user.role}`;
+  const userEl = document.getElementById("nav-user");
+  userEl.textContent = fullName;
+  const pill = document.getElementById("nav-user-pill");
+  if (pill) pill.title = `${fullName} · ${user.role}`;
   const avatar = document.getElementById("nav-user-avatar");
   if (avatar) {
     const initials = fullName
@@ -298,7 +301,18 @@ document
     }
   });
 
+function syncNavOffset() {
+  if (!header) return;
+  const h = Math.ceil(header.getBoundingClientRect().height);
+  if (h > 0) document.documentElement.style.setProperty("--nav-offset", h + "px");
+}
+
 initHeaderControls();
+syncNavOffset();
+if (typeof ResizeObserver === "function") {
+  new ResizeObserver(syncNavOffset).observe(header);
+}
+window.addEventListener("resize", syncNavOffset);
 
 async function startNavigation() {
   const user = await window.getCurrentUserOnce();
