@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Branches &amp; Stock Transfers</title>
+    <link rel="stylesheet" href="/lib/bootstrap/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="/css/site.css?v=7" />
+    <script src="/js/i18n-theme.js?v=1"></script>
+    <script src="/lib/bootstrap/js/bootstrap.bundle.min.js" defer></script>
+    <script src="/js/navigation.js?v=4" defer></script>
+    <script src="/js/branches.js?v=1" defer></script>
+    <script src="/js/assistant-widget.js?v=2" defer></script>
+  </head>
+  <body>
+    <header id="site-header"></header>
+    <main class="container-fluid px-lg-4 py-4">
+      <div class="mb-4">
+        <p class="eyebrow mb-1" data-i18n="branchesEyebrow">Enterprise Global Network</p>
+        <h1 class="page-title mb-1" data-i18n="branchesTitle">Branches, Warehouses &amp; Stock Transfers</h1>
+        <p class="text-secondary mb-0" data-i18n="branchesSubtitle">
+          Manage retail branches and regional warehouses worldwide and transfer FEFO stock atomically across locations.
+        </p>
+      </div>
+
+      <div id="message" class="alert" role="alert" hidden></div>
+
+      <!-- KPI Summary Row -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span data-i18n="totalBranchesMetric">Active branches</span>
+            <strong id="metric-branches">—</strong>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span data-i18n="countriesMetric">Countries</span>
+            <strong id="metric-countries">—</strong>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span data-i18n="networkUnitsMetric">Total stock units</span>
+            <strong id="metric-units">—</strong>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="metric">
+            <span data-i18n="transfersMetric">Completed transfers</span>
+            <strong id="metric-transfers">—</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-4">
+        <!-- Branch Directory + Admin Create/Edit -->
+        <div class="col-lg-8">
+          <section class="panel mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h2 class="section-title mb-0" data-i18n="branchDirectoryTitle">Branch &amp; warehouse directory</h2>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th data-i18n="thCode">Code</th>
+                    <th data-i18n="thLocation">Branch &amp; Location</th>
+                    <th data-i18n="thType">Type</th>
+                    <th data-i18n="thCurrency">Currency</th>
+                    <th class="text-end" data-i18n="thUnits">Available Units</th>
+                    <th data-i18n="thStatus">Status</th>
+                    <th class="text-end admin-only-col" data-i18n="thActions">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="branches-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Branch Stock Explorer -->
+          <section class="panel mb-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <h2 class="section-title mb-0" data-i18n="branchInventoryTitle">Branch stock explorer</h2>
+              <select id="explorer-branch" class="form-select form-select-sm w-auto"></select>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-sm align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th data-i18n="thProduct">Product</th>
+                    <th data-i18n="thCategory">Category</th>
+                    <th class="text-end" data-i18n="thAvailable">Available</th>
+                    <th class="text-end" data-i18n="thExpired">Expired</th>
+                    <th data-i18n="thNearestExpiry">Nearest expiry</th>
+                  </tr>
+                </thead>
+                <tbody id="explorer-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Transfer Audit History -->
+          <section class="panel">
+            <h2 class="section-title mb-3" data-i18n="transferHistoryTitle">Stock transfer audit history</h2>
+            <div class="table-responsive">
+              <table class="table table-sm align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th data-i18n="thTransferNo">Transfer #</th>
+                    <th data-i18n="thRoute">Route</th>
+                    <th data-i18n="thProduct">Product</th>
+                    <th class="text-end" data-i18n="thQty">Qty</th>
+                    <th data-i18n="thBy">By</th>
+                    <th data-i18n="thDate">Date</th>
+                  </tr>
+                </thead>
+                <tbody id="transfers-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <!-- Right Column: Inter-Branch Stock Transfer Console & Branch Form (Admin) -->
+        <div class="col-lg-4">
+          <section id="transfer-panel" class="panel mb-4" hidden>
+            <h2 class="section-title mb-3" data-i18n="transferConsoleTitle">Inter-branch stock transfer (FEFO)</h2>
+            <form id="transfer-form">
+              <div class="mb-2">
+                <label class="form-label small fw-semibold" for="trf-from" data-i18n="fromBranchLabel">Source branch</label>
+                <select id="trf-from" class="form-select form-select-sm" required></select>
+              </div>
+              <div class="mb-2">
+                <label class="form-label small fw-semibold" for="trf-to" data-i18n="toBranchLabel">Destination branch</label>
+                <select id="trf-to" class="form-select form-select-sm" required></select>
+              </div>
+              <div class="mb-2">
+                <label class="form-label small fw-semibold" for="trf-product" data-i18n="productLabel">Product</label>
+                <select id="trf-product" class="form-select form-select-sm" required></select>
+                <small id="trf-stock-hint" class="text-secondary d-block mt-1"></small>
+              </div>
+              <div class="mb-2">
+                <label class="form-label small fw-semibold" for="trf-qty" data-i18n="quantityLabel">Quantity</label>
+                <input id="trf-qty" type="number" min="1" step="1" value="1" class="form-control form-control-sm" required />
+              </div>
+              <div class="mb-3">
+                <label class="form-label small fw-semibold" for="trf-notes" data-i18n="notesLabel">Transfer notes</label>
+                <input id="trf-notes" maxlength="300" class="form-control form-control-sm" placeholder="e.g. Weekly store replenishment" />
+              </div>
+              <button class="btn btn-primary btn-sm w-100" type="submit" data-i18n="executeTransferBtn">Transfer stock</button>
+            </form>
+          </section>
+
+          <section id="branch-form-panel" class="panel" hidden>
+            <h2 id="branch-form-title" class="section-title mb-3" data-i18n="addBranchTitle">Add branch / warehouse</h2>
+            <form id="branch-form">
+              <input type="hidden" name="id" />
+              <div class="row g-2 mb-2">
+                <div class="col-5">
+                  <label class="form-label small fw-semibold" data-i18n="branchCodeLabel">Branch code</label>
+                  <input class="form-control form-control-sm" name="branchCode" maxlength="20" placeholder="KGL-02" required />
+                </div>
+                <div class="col-7">
+                  <label class="form-label small fw-semibold" data-i18n="currencyLabel">Currency</label>
+                  <select class="form-select form-select-sm" name="currencyCode">
+                    <option value="RWF">RWF</option>
+                    <option value="USD">USD</option>
+                    <option value="EUR">EUR</option>
+                    <option value="KES">KES</option>
+                    <option value="UGX">UGX</option>
+                    <option value="GBP">GBP</option>
+                  </select>
+                </div>
+              </div>
+              <div class="mb-2">
+                <label class="form-label small fw-semibold" data-i18n="branchNameLabel">Branch name</label>
+                <input class="form-control form-control-sm" name="branchName" maxlength="150" required />
+              </div>
+              <div class="row g-2 mb-2">
+                <div class="col-6">
+                  <label class="form-label small fw-semibold" data-i18n="countryLabel">Country</label>
+                  <input class="form-control form-control-sm" name="country" maxlength="80" value="Rwanda" required />
+                </div>
+                <div class="col-6">
+                  <label class="form-label small fw-semibold" data-i18n="cityLabel">City</label>
+                  <input class="form-control form-control-sm" name="city" maxlength="80" value="Kigali" required />
+                </div>
+              </div>
+              <div class="mb-2">
+                <label class="form-label small fw-semibold" data-i18n="addressLabel">Address</label>
+                <input class="form-control form-control-sm" name="address" maxlength="250" />
+              </div>
+              <div class="mb-2">
+                <label class="form-label small fw-semibold" data-i18n="timeZoneLabel">Timezone</label>
+                <input class="form-control form-control-sm" name="timeZoneId" maxlength="80" value="Africa/Kigali" required />
+              </div>
+              <div class="d-flex gap-3 my-2">
+                <label class="small"><input type="checkbox" name="isWarehouse" /> <span data-i18n="warehouseLabel">Central warehouse</span></label>
+                <label class="small"><input type="checkbox" name="isActive" checked /> <span data-i18n="activeLabel">Active</span></label>
+              </div>
+              <div class="d-flex gap-2 mt-3">
+                <button class="btn btn-primary btn-sm flex-grow-1" type="submit" data-i18n="saveBranchBtn">Save branch</button>
+                <button class="btn btn-outline-secondary btn-sm" type="button" id="reset-branch-form" data-i18n="resetFormBtn">Reset</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

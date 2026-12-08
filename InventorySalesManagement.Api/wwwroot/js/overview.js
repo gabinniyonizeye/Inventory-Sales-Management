@@ -22,15 +22,25 @@ async function dashboardRequest(path) {
     throw new Error("Unable to load the dashboard. Please try again.");
   return response.json();
 }
+let lastOverviewUser = null;
+function applyOverviewHeaders(isAdmin) {
+  const tr = typeof window.t === "function" ? window.t : (_, fb) => fb;
+  document.getElementById("dashboard-title").textContent = isAdmin
+    ? tr("businessOverview", "Business overview")
+    : tr("salesWorkspace", "Sales workspace");
+  document.getElementById("dashboard-subtitle").textContent = isAdmin
+    ? tr("businessSubtitle", "See sales and stock that need your attention.")
+    : tr("salesSubtitle", "Record a sale and check your stock.");
+}
+window.addEventListener("ism:lang-changed", function () {
+  if (lastOverviewUser) applyOverviewHeaders(lastOverviewUser.role === "Administrator");
+});
+
 async function loadOverview(user) {
+  lastOverviewUser = user;
   const warning = document.getElementById("dashboard-message");
   const isAdmin = user.role === "Administrator";
-  document.getElementById("dashboard-title").textContent = isAdmin
-    ? "Business overview"
-    : "Sales workspace";
-  document.getElementById("dashboard-subtitle").textContent = isAdmin
-    ? "See sales and stock that need your attention."
-    : "Record a sale and check your stock.";
+  applyOverviewHeaders(isAdmin);
   document.getElementById("financial").hidden = !isAdmin;
   for (const link of document.querySelectorAll(".admin-quick"))
     link.hidden = !isAdmin;

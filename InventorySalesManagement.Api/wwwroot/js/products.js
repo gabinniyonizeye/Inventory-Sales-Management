@@ -82,7 +82,17 @@ function renderCategories() {
     if (category.isActive) { const option = document.createElement('option'); option.value = category.categoryId; option.textContent = category.categoryName; select.appendChild(option); }
   }
 }
-async function load() { productList = await request('products'); categoryList = await request('categories'); renderCategories(); renderProducts(); }
+async function load() {
+  const branchId = typeof window.getSelectedBranchId === 'function' ? window.getSelectedBranchId() : null;
+  const prodPath = branchId ? 'products?branchId=' + encodeURIComponent(branchId) : 'products';
+  productList = await request(prodPath);
+  categoryList = await request('categories');
+  renderCategories();
+  renderProducts();
+}
+window.addEventListener('ism:branch-changed', function () {
+  if (currentUser) load().catch(function (err) { notice(err.message, true); });
+});
 async function save(path, id, data) {
   await request(path + (id ? '/' + id : ''), { method: id ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
   await load(); notice('Saved successfully.', false);

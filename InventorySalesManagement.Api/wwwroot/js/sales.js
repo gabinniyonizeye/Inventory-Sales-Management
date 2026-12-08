@@ -17,9 +17,11 @@ function findProduct(productId) {
   return products.find(function (p) { return p.productId === productId; });
 }
 
-// Fill the product list from the API.
+// Fill the product list from the API (scoped to active branch if selected in header).
 async function loadProducts() {
-  const response = await fetch('/api/sales/products');
+  const branchId = typeof window.getSelectedBranchId === 'function' ? window.getSelectedBranchId() : null;
+  const url = branchId ? '/api/sales/products?branchId=' + encodeURIComponent(branchId) : '/api/sales/products';
+  const response = await fetch(url);
   if (response.status === 401) { goToSignIn(); return; }
   if (!response.ok) {
     showMessage(messageBox, 'Could not load the products. Please try again.', true);
@@ -177,12 +179,16 @@ async function recordSale() {
 
   confirmButton.disabled = true;   // prevents a double click from saving the sale twice
   try {
+    const branchId = typeof window.getSelectedBranchId === 'function' ? window.getSelectedBranchId() : null;
+    const payload = {
+      items: cart.map(function (line) { return { productId: line.productId, quantity: line.quantity }; })
+    };
+    if (branchId) payload.branchId = branchId;
+
     const response = await fetch('/api/sales', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        items: cart.map(function (line) { return { productId: line.productId, quantity: line.quantity }; })
-      })
+      body: JSON.stringify(payload)
     });
 
     if (response.status === 401) { goToSignIn(); return; }
@@ -211,6 +217,11 @@ productSelect.addEventListener('change', showProductInfo);
 document.getElementById('add').addEventListener('click', addToSale);
 document.getElementById('clear').addEventListener('click', clearSale);
 confirmButton.addEventListener('click', recordSale);
+
+window.addEventListener('ism:branch-changed', function () {
+  cart = [];
+  loadProducts();
+});
 
 async function start() {
   const user = await requireLogin();

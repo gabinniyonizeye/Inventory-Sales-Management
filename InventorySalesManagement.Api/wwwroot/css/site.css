@@ -505,6 +505,198 @@ body {
   gap: 0.45rem;
 }
 
+/* Enterprise Header Controls (Theme, Language, Branch Switcher) */
+.header-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.header-control-select {
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.25rem 1.75rem 0.25rem 0.55rem;
+  border-radius: 0.55rem;
+  min-width: 0;
+  width: auto;
+}
+
+.theme-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border-radius: 0.55rem;
+  padding: 0.28rem 0.6rem;
+}
+
+.branch-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+}
+
+.branch-badge-wh {
+  background: #e0e7ff;
+  color: #3730a3;
+}
+
+.branch-badge-store {
+  background: #dcfce7;
+  color: #166534;
+}
+
+/* Smooth theme transition */
+body,
+.app-header,
+.panel,
+.metric,
+.login-card,
+.card {
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+/* Enterprise Dark Mode Palette */
+[data-theme="dark"] body {
+  background: #0b1120;
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .app-header {
+  background: #0f172a;
+  border-bottom-color: #1e293b;
+}
+
+[data-theme="dark"] .app-brand,
+[data-theme="dark"] .navbar-brand {
+  color: #f8fafc !important;
+}
+
+[data-theme="dark"] .navbar .nav-link {
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .navbar .nav-link:hover,
+[data-theme="dark"] .navbar .nav-link:focus {
+  color: #ffffff;
+}
+
+[data-theme="dark"] .dropdown-menu {
+  background: #111c33;
+  border-color: #24334d;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+}
+
+[data-theme="dark"] .dropdown-item {
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .dropdown-item:hover,
+[data-theme="dark"] .dropdown-item:focus {
+  background: #1e293b;
+  color: #ffffff;
+}
+
+[data-theme="dark"] .panel,
+[data-theme="dark"] .metric,
+[data-theme="dark"] .login-card,
+[data-theme="dark"] .card {
+  background: #111c33;
+  border-color: #22304a;
+  color: #e2e8f0;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="dark"] .eyebrow,
+[data-theme="dark"] .metric span,
+[data-theme="dark"] .metric small,
+[data-theme="dark"] .text-secondary {
+  color: #94a3b8 !important;
+}
+
+[data-theme="dark"] .quick-links a {
+  border-bottom-color: #1e293b;
+  color: #93c5fd;
+}
+
+[data-theme="dark"] .quick-links a:hover {
+  color: #ffffff;
+}
+
+[data-theme="dark"] .status-pill {
+  background: #1e3a8a;
+  color: #bfdbfe;
+}
+
+[data-theme="dark"] .branch-badge-wh {
+  background: #312e81;
+  color: #c7d2fe;
+}
+
+[data-theme="dark"] .branch-badge-store {
+  background: #14532d;
+  color: #bbf7d0;
+}
+
+[data-theme="dark"] .bg-light,
+[data-theme="dark"] .bg-white {
+  background-color: #162238 !important;
+  color: #e2e8f0 !important;
+}
+
+[data-theme="dark"] .list-group-item {
+  background-color: transparent;
+  color: #e2e8f0;
+  border-color: #1e293b;
+}
+
+[data-theme="dark"] .table {
+  --bs-table-bg: transparent;
+  --bs-table-color: #e2e8f0;
+  --bs-table-border-color: #1e293b;
+  --bs-table-striped-bg: rgba(255, 255, 255, 0.03);
+  --bs-table-hover-bg: rgba(59, 130, 246, 0.08);
+}
+
+[data-theme="dark"] .form-control,
+[data-theme="dark"] .form-select {
+  background-color: #0b1324;
+  border-color: #2b3c5a;
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .form-control:focus,
+[data-theme="dark"] .form-select:focus {
+  background-color: #0b1324;
+  border-color: #3b82f6;
+  color: #ffffff;
+}
+
+[data-theme="dark"] .assistant-panel {
+  border-color: #24334d;
+  background: #0f172a;
+}
+
+[data-theme="dark"] .assistant-panel-messages {
+  background-color: #0b1120;
+}
+
+[data-theme="dark"] .assistant-panel-quick,
+[data-theme="dark"] .assistant-panel-form {
+  background-color: #111c33;
+  border-top-color: #24334d;
+}
+
+[data-theme="dark"] .financial-note {
+  color: #94a3b8;
+}
+
 @media print {
   body { background: #fff; color: #000; }
   #site-header, #assistant-fab, #assistant-panel, main > h1, #message, #alerts-section, #inventory-report,

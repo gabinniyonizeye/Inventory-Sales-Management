@@ -1,6 +1,6 @@
 # Inventory and Sales Management System
 
-A web application for small and medium businesses to manage products, suppliers, incoming stock batches, and point-of-sale transactions with role-based access control, mandatory authenticator-based MFA (TOTP), stock/expiry alerts, sales reports, and an administrator-only financial overview.
+A global-ready enterprise web application for multi-branch retail stores and warehouses to manage products, suppliers, incoming stock batches, atomic FEFO inter-branch transfers, and point-of-sale transactions with role-based access control, mandatory authenticator-based MFA (TOTP), Dark/Light theme, multi-language support (**English, Français, Kinyarwanda**), stock/expiry alerts, sales reports, and an administrator-only financial overview.
 
 ## Applications
 

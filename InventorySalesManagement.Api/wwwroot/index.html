@@ -5,12 +5,13 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Inventory and Sales</title>
     <link rel="stylesheet" href="/lib/bootstrap/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="/css/site.css?v=6" />
+    <link rel="stylesheet" href="/css/site.css?v=7" />
+    <script src="/js/i18n-theme.js?v=1"></script>
     <script src="/lib/bootstrap/js/bootstrap.bundle.min.js" defer></script>
-    <script src="/js/navigation.js?v=3" defer></script>
-    <script src="/js/app.js?v=2" defer></script>
-    <script src="/js/overview.js?v=2" defer></script>
-    <script src="/js/assistant-widget.js?v=1" defer></script>
+    <script src="/js/navigation.js?v=4" defer></script>
+    <script src="/js/app.js?v=3" defer></script>
+    <script src="/js/overview.js?v=3" defer></script>
+    <script src="/js/assistant-widget.js?v=2" defer></script>
   </head>
   <body>
     <header id="site-header"></header>
@@ -18,31 +19,31 @@
       <div id="message" class="alert" role="alert" hidden></div>
       <section id="login-section" class="login-card mx-auto" hidden>
         <div class="brand-mark">IS</div>
-        <p class="eyebrow mt-4">Inventory &amp; Sales</p>
-        <h1 class="h3">Welcome back</h1>
-        <p class="text-secondary">Sign in to manage your business.</p>
+        <p class="eyebrow mt-4" data-i18n="brandName">Inventory &amp; Sales</p>
+        <h1 class="h3" data-i18n="loginWelcome">Welcome back</h1>
+        <p class="text-secondary" data-i18n="loginSubtitle">Sign in to manage your global operations.</p>
         <form id="login-form">
-          <label class="form-label" for="username">Username</label
-          ><input class="form-control mb-3" id="username" autocomplete="username" required /><label class="form-label" for="password">Password</label
-          ><input class="form-control mb-4" id="password" type="password" autocomplete="current-password" required /><button class="btn btn-primary w-100" type="submit">Continue</button>
+          <label class="form-label" for="username" data-i18n="usernameLabel">Username</label
+          ><input class="form-control mb-3" id="username" autocomplete="username" required /><label class="form-label" for="password" data-i18n="passwordLabel">Password</label
+          ><input class="form-control mb-4" id="password" type="password" autocomplete="current-password" required /><button class="btn btn-primary w-100" type="submit" data-i18n="continueBtn">Continue</button>
         </form>
         <form id="mfa-form" hidden>
           <div id="mfa-enroll-box" class="mb-3" hidden>
-            <p class="small text-secondary mb-2">
+            <p class="small text-secondary mb-2" data-i18n="mfaEnrollHint">
               Scan this QR code with an authenticator app (Google Authenticator, Microsoft Authenticator, or Authy), or enter the setup key manually:
             </p>
             <div class="text-center bg-white p-2 rounded border mb-2">
               <img id="mfa-qr" alt="Authenticator QR Code" width="180" height="180" />
             </div>
             <div class="small bg-light border rounded p-2 text-break">
-              <span class="text-secondary">Setup key:</span>
+              <span class="text-secondary" data-i18n="mfaSetupKey">Setup key:</span>
               <code id="mfa-manual-key" class="fw-semibold"></code>
             </div>
           </div>
           <p id="mfa-verify-prompt" class="small text-secondary mb-3" hidden>
-            Enter the 6-digit code from your enrolled authenticator app for <strong id="mfa-username"></strong>.
+            <span data-i18n="mfaVerifyPrompt">Enter the 6-digit code from your enrolled authenticator app for</span> <strong id="mfa-username"></strong>.
           </p>
-          <label class="form-label" for="mfa-code">Authenticator 6-digit code</label>
+          <label class="form-label" for="mfa-code" data-i18n="mfaCodeLabel">Authenticator 6-digit code</label>
           <input
             class="form-control mb-3"
             id="mfa-code"
@@ -53,8 +54,8 @@
             placeholder="123456"
             required
           />
-          <button class="btn btn-primary w-100 mb-2" type="submit">Verify &amp; sign in</button>
-          <button class="btn btn-outline-secondary w-100" type="button" id="mfa-cancel">Back</button>
+          <button class="btn btn-primary w-100 mb-2" type="submit" data-i18n="verifySignInBtn">Verify &amp; sign in</button>
+          <button class="btn btn-outline-secondary w-100" type="button" id="mfa-cancel" data-i18n="backBtn">Back</button>
         </form>
       </section>
       <section id="workspace" hidden>
@@ -62,80 +63,80 @@
           class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4"
         >
           <div>
-            <p class="eyebrow mb-2">Inventory &amp; Sales</p>
-            <h1 id="dashboard-title" class="page-title">Business overview</h1>
-            <p id="dashboard-subtitle" class="text-secondary mb-0">
+            <p class="eyebrow mb-2" data-i18n="brandName">Inventory &amp; Sales</p>
+            <h1 id="dashboard-title" class="page-title" data-i18n="businessOverview">Business overview</h1>
+            <p id="dashboard-subtitle" class="text-secondary mb-0" data-i18n="businessSubtitle">
               See sales and stock that need your attention.
             </p>
           </div>
-          <a class="btn btn-primary" href="/sales.html?v=2">+ New sale</a>
+          <a class="btn btn-primary" href="/sales.html?v=3" data-i18n="newSaleAction">+ New sale</a>
         </div>
         <div id="dashboard-message" class="alert alert-warning" hidden></div>
         <div class="row g-3 mb-4">
           <div class="col-6 col-xl-3">
             <div class="metric">
-              <span>Today’s sales</span><strong id="today-sales">—</strong
+              <span data-i18n="todaySales">Today's sales</span><strong id="today-sales">—</strong
               ><small id="today-count">—</small>
             </div>
           </div>
           <div class="col-6 col-xl-3">
             <div class="metric">
-              <span>Last 7 days</span><strong id="week-sales">—</strong
+              <span data-i18n="last7Days">Last 7 days</span><strong id="week-sales">—</strong
               ><small id="week-trend">—</small>
             </div>
           </div>
           <div class="col-6 col-xl-3">
             <div class="metric">
-              <span>Low-stock products</span><strong id="low-count">—</strong
-              ><small>At or below reorder level</small>
+              <span data-i18n="lowStockProducts">Low-stock products</span><strong id="low-count">—</strong
+              ><small data-i18n="lowStockHint">At or below reorder level</small>
             </div>
           </div>
           <div class="col-6 col-xl-3">
             <div class="metric">
-              <span>Expiry alerts</span><strong id="expiry-count">—</strong
-              ><small>Within 7 days or expired</small>
+              <span data-i18n="expiryAlerts">Expiry alerts</span><strong id="expiry-count">—</strong
+              ><small data-i18n="expiryHint">Within 7 days or expired</small>
             </div>
           </div>
         </div>
         <section id="financial" class="panel mb-4" hidden>
           <div class="d-flex justify-content-between flex-wrap gap-2">
             <div>
-              <h2 class="section-title">Profit and stock loss estimate</h2>
+              <h2 class="section-title" data-i18n="financialTitle">Profit and stock loss estimate</h2>
               <p id="financial-period" class="text-secondary small"></p>
             </div>
-            <span class="status-pill align-self-start">Estimate</span>
+            <span class="status-pill align-self-start" data-i18n="estimatePill">Estimate</span>
           </div>
           <div class="row g-3">
             <div class="col-6 col-xl-3">
               <div class="metric">
-                <span>Sales revenue</span
+                <span data-i18n="salesRevenue">Sales revenue</span
                 ><strong id="financial-revenue">—</strong>
               </div>
             </div>
             <div class="col-6 col-xl-3">
               <div class="metric">
-                <span>Cost of stock sold</span
+                <span data-i18n="costOfStockSold">Cost of stock sold</span
                 ><strong id="financial-cost">—</strong>
               </div>
             </div>
             <div class="col-6 col-xl-3">
               <div class="metric">
-                <span>Estimated expiry loss</span
+                <span data-i18n="estimatedExpiryLoss">Estimated expiry loss</span
                 ><strong id="financial-expired">—</strong>
               </div>
             </div>
             <div class="col-6 col-xl-3">
               <div class="metric">
-                <span>After stock and expiry</span
+                <span data-i18n="afterStockExpiry">After stock and expiry</span
                 ><strong id="financial-result">—</strong
                 ><small id="financial-status"></small>
               </div>
             </div>
           </div>
-          <p id="financial-missing" class="text-danger small mt-3 mb-0" hidden>
+          <p id="financial-missing" class="text-danger small mt-3 mb-0" hidden data-i18n="financialMissing">
             Some sales have missing batch cost records.
           </p>
-          <p class="financial-note mt-3 mb-0">
+          <p class="financial-note mt-3 mb-0" data-i18n="financialNote">
             Estimate, not net profit. Rent, wages, taxes and other expenses are
             not included. Expiry loss uses remaining stock on batches that
             expired this month.
@@ -144,8 +145,8 @@
         <div class="row g-4">
           <div class="col-lg-8">
             <section class="panel h-100">
-              <h2 class="section-title">Sales activity</h2>
-              <p class="small text-secondary">
+              <h2 class="section-title" data-i18n="salesActivity">Sales activity</h2>
+              <p class="small text-secondary" data-i18n="salesActivitySub">
                 Daily sales value over the last seven days
               </p>
               <div
@@ -156,38 +157,40 @@
           </div>
           <div class="col-lg-4">
             <section class="panel h-100">
-              <h2 class="section-title">Quick access</h2>
+              <h2 class="section-title" data-i18n="quickAccess">Quick access</h2>
               <div class="quick-links">
-                <a href="/sales.html?v=2">Record a sale <span>→</span></a
-                ><a href="/sales-history.html?v=2">Sales history <span>→</span></a
-                ><a href="/stock.html?v=2#batches-section"
-                  >Stock batches <span>→</span></a
-                ><a class="admin-quick" href="/stock.html?v=2#receive-section"
-                  >Receive stock <span>→</span></a
-                ><a class="admin-quick" href="/products.html?v=2"
-                  >Manage products <span>→</span></a>
+                <a href="/sales.html?v=3"><span data-i18n="quickRecordSale">Record a sale</span> <span>→</span></a
+                ><a href="/sales-history.html?v=3"><span data-i18n="quickSalesHistory">Sales history</span> <span>→</span></a
+                ><a href="/branches.html?v=1"><span data-i18n="quickBranches">Branches &amp; transfers</span> <span>→</span></a
+                ><a href="/stock.html?v=3#batches-section"
+                  ><span data-i18n="quickBatches">Stock batches</span> <span>→</span></a
+                ><a class="admin-quick" href="/stock.html?v=3#receive-section"
+                  ><span data-i18n="quickReceive">Receive stock</span> <span>→</span></a
+                ><a class="admin-quick" href="/products.html?v=3"
+                  ><span data-i18n="quickProducts">Manage products</span> <span>→</span></a>
               </div>
             </section>
           </div>
           <div class="col-lg-8">
             <section class="panel h-100">
               <div class="d-flex justify-content-between">
-                <h2 class="section-title">Needs attention</h2>
-                <a href="/reports.html?v=3#alerts-section">All alerts →</a>
+                <h2 class="section-title" data-i18n="needsAttention">Needs attention</h2>
+                <a href="/reports.html?v=4#alerts-section" data-i18n="allAlertsLink">All alerts →</a>
               </div>
               <ul id="attention-list" class="list-group list-group-flush"></ul>
-              <p id="no-alerts" class="text-secondary mb-0" hidden>
+              <p id="no-alerts" class="text-secondary mb-0" hidden data-i18n="noAlerts">
                 No stock or expiry alerts right now.
               </p>
             </section>
           </div>
           <div class="col-lg-4">
             <section class="panel h-100">
-              <h2 class="section-title">Stock at a glance</h2>
-              <p id="inventory-count">Loading stock…</p>
+              <h2 class="section-title" data-i18n="stockAtGlance">Stock at a glance</h2>
+              <p id="inventory-count" data-i18n="loadingStock">Loading stock…</p>
               <a
                 class="btn btn-outline-primary"
-                href="/reports.html?v=3#inventory-report"
+                href="/reports.html?v=4#inventory-report"
+                data-i18n="viewInventoryReport"
                 >View inventory report</a
               >
             </section>

@@ -362,6 +362,135 @@
         }
       }
     },
+    "/api/branches": {
+      "get": {
+        "tags": [
+          "Branches"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Branches"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveBranchRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveBranchRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveBranchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/branches/{id}/inventory": {
+      "get": {
+        "tags": [
+          "Branches"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/branches/{id}": {
+      "put": {
+        "tags": [
+          "Branches"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveBranchRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveBranchRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveBranchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/branches/{id}/toggle": {
+      "put": {
+        "tags": [
+          "Branches"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/Categories": {
       "get": {
         "tags": [
@@ -513,6 +642,30 @@
         }
       }
     },
+    "/health/live": {
+      "get": {
+        "tags": [
+          "InventorySalesManagement.Api"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "tags": [
+          "InventorySalesManagement.Api"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/overview/dashboard": {
       "get": {
         "tags": [
@@ -594,6 +747,14 @@
           },
           {
             "name": "categoryId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "branchId",
             "in": "query",
             "schema": {
               "type": "integer",
@@ -857,6 +1018,16 @@
       "get": {
         "tags": [
           "Sales"
+        ],
+        "parameters": [
+          {
+            "name": "branchId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
         ],
         "responses": {
           "200": {
@@ -1139,6 +1310,57 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/transfers": {
+      "get": {
+        "tags": [
+          "Transfers"
+        ],
+        "parameters": [
+          {
+            "name": "branchId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Transfers"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTransferRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTransferRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTransferRequest"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "OK"
@@ -1441,6 +1663,11 @@
             "type": "integer",
             "format": "int32"
           },
+          "branchId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
           "items": {
             "type": "array",
             "items": {
@@ -1458,11 +1685,52 @@
       "CreateSaleRequest": {
         "type": "object",
         "properties": {
+          "branchId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
           "items": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SaleItemRequest"
             },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreateTransferRequest": {
+        "type": "object",
+        "properties": {
+          "fromBranchId": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": "integer",
+            "format": "int32"
+          },
+          "toBranchId": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": "integer",
+            "format": "int32"
+          },
+          "productId": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": "integer",
+            "format": "int32"
+          },
+          "quantity": {
+            "maximum": 1000000,
+            "minimum": 1,
+            "type": "integer",
+            "format": "int32"
+          },
+          "notes": {
+            "maxLength": 300,
+            "minLength": 0,
+            "type": "string",
             "nullable": true
           }
         },
@@ -1681,6 +1949,62 @@
         },
         "additionalProperties": false
       },
+      "SaveBranchRequest": {
+        "required": [
+          "branchCode",
+          "branchName",
+          "city",
+          "country",
+          "currencyCode",
+          "timeZoneId"
+        ],
+        "type": "object",
+        "properties": {
+          "branchCode": {
+            "maxLength": 20,
+            "minLength": 2,
+            "type": "string"
+          },
+          "branchName": {
+            "maxLength": 150,
+            "minLength": 2,
+            "type": "string"
+          },
+          "country": {
+            "maxLength": 80,
+            "minLength": 2,
+            "type": "string"
+          },
+          "city": {
+            "maxLength": 80,
+            "minLength": 2,
+            "type": "string"
+          },
+          "address": {
+            "maxLength": 250,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "currencyCode": {
+            "maxLength": 10,
+            "minLength": 3,
+            "type": "string"
+          },
+          "timeZoneId": {
+            "maxLength": 80,
+            "minLength": 3,
+            "type": "string"
+          },
+          "isWarehouse": {
+            "type": "boolean"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "Supplier": {
         "required": [
           "supplierName"
@@ -1738,10 +2062,16 @@
       "name": "Batches"
     },
     {
+      "name": "Branches"
+    },
+    {
       "name": "Categories"
     },
     {
       "name": "Example"
+    },
+    {
+      "name": "InventorySalesManagement.Api"
     },
     {
       "name": "Overview"
@@ -1757,6 +2087,9 @@
     },
     {
       "name": "Suppliers"
+    },
+    {
+      "name": "Transfers"
     },
     {
       "name": "Users"
