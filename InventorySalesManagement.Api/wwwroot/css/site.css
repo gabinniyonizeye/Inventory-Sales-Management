@@ -69,6 +69,15 @@ body {
   overflow-x: clip;
 }
 
+[hidden],
+#main-navigation[hidden],
+.navbar .navbar-collapse[hidden],
+.navbar-toggler[hidden],
+.d-flex[hidden],
+.d-grid[hidden] {
+  display: none !important;
+}
+
 *,
 *::before,
 *::after {
@@ -929,6 +938,14 @@ td.text-end {
   border-color: var(--accent);
   color: #ffffff;
   box-shadow: 0 0 0 0.2rem rgba(59, 130, 246, 0.22);
+}
+
+[data-theme="dark"] input:-webkit-autofill,
+[data-theme="dark"] input:-webkit-autofill:hover,
+[data-theme="dark"] input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #0b1222 inset !important;
+  -webkit-text-fill-color: #f8fafc !important;
+  caret-color: #f8fafc;
 }
 
 /* ============================================================================

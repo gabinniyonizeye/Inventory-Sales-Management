@@ -18,9 +18,9 @@ header.innerHTML = `
           <span id="nav-theme-icon" aria-hidden="true">🌙</span>
           <span id="nav-theme-label" class="d-none d-sm-inline">Dark</span>
         </button>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#main-navigation" aria-controls="main-navigation" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#main-navigation" aria-controls="main-navigation" aria-expanded="false" aria-label="Toggle navigation" hidden><span class="navbar-toggler-icon"></span></button>
       </div>
-      <div class="collapse navbar-collapse order-xl-2" id="main-navigation" hidden>
+      <div class="collapse navbar-collapse order-xl-2 d-none" id="main-navigation" hidden>
         <ul class="navbar-nav me-auto gap-lg-1">
           <li class="nav-item">
             <a class="nav-link" data-nav-match="/" href="/">
@@ -241,6 +241,7 @@ async function updateNavigation(user, options) {
   const branchSelect = document.getElementById("nav-branch-select");
   clearInterval(navigationTimer);
   menu.hidden = !user;
+  menu.classList.toggle("d-none", !user);
   toggle.hidden = !user;
   if (branchSelect && !user) branchSelect.hidden = true;
   if (typeof window.syncAssistantWidget === "function") {
