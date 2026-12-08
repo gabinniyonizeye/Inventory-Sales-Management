@@ -27,7 +27,7 @@ async function api(path, options) {
 }
 // Prepare the form for a new account after adding or editing a user.
 function reset() {
-  form.reset();
+  HTMLFormElement.prototype.reset.call(form);
   form.elements.id.value = "";
   form.elements.isActive.checked = true;
   form.elements.userName.required = true;
@@ -139,7 +139,7 @@ form.addEventListener("submit", async function (e) {
     notice(error.message, true);
   }
 });
-document.getElementById("reset").addEventListener("click", reset);
+document.getElementById("reset-user-form").addEventListener("click", reset);
 async function start() {
   currentUser = await api("auth/me");
   await load();
