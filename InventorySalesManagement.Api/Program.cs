@@ -168,6 +168,25 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 
 var app = builder.Build();
 app.UseForwardedHeaders();
+
+// Enterprise observability & defense-in-depth HTTP security headers
+app.Use(async (context, next) =>
+{
+    string correlationId = context.Request.Headers["X-Correlation-ID"].FirstOrDefault()
+        ?? Guid.NewGuid().ToString("N");
+    context.Response.Headers["X-Correlation-ID"] = correlationId;
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    context.Response.Headers["X-Frame-Options"] = "DENY";
+    context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    context.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+
+    var logger = context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("RequestTrace");
+    using (logger.BeginScope(new Dictionary<string, object> { ["CorrelationId"] = correlationId }))
+    {
+        await next();
+    }
+});
+
 if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger:Enabled"))
 {
     app.UseSwagger();
@@ -193,6 +212,26 @@ app.UseStaticFiles(new StaticFileOptions
 });
 app.UseAuthentication();
 app.UseAuthorization();
+app.MapGet("/health/live", () => Results.Ok(new { status = "live", timestampUtc = DateTime.UtcNow }));
+app.MapGet("/health/ready", async (IConfiguration config) =>
+{
+    try
+    {
+        string? connStr = config.GetConnectionString("DefaultConnection");
+        if (string.IsNullOrWhiteSpace(connStr))
+            return Results.Json(new { status = "unready", database = "unconfigured" }, statusCode: 503);
+
+        await using var conn = new SqlConnection(connStr);
+        await conn.OpenAsync();
+        await using var cmd = new SqlCommand("SELECT 1", conn) { CommandTimeout = 5 };
+        await cmd.ExecuteScalarAsync();
+        return Results.Ok(new { status = "ready", database = "connected", timestampUtc = DateTime.UtcNow });
+    }
+    catch
+    {
+        return Results.Json(new { status = "unready", database = "unreachable" }, statusCode: 503);
+    }
+});
 app.MapControllers();
 app.Run();
 

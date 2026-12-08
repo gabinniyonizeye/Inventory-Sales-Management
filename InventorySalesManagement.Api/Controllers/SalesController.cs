@@ -30,16 +30,17 @@ public class SalesController : ControllerBase
         this.cacheService = cacheService;
     }
 
-    // GET /api/sales/products
+    // GET /api/sales/products?branchId=1
     // Products that can be sold now: active and with available (non-expired) stock.
     [HttpGet("products")]
-    public async Task<IActionResult> Products()
+    public async Task<IActionResult> Products([FromQuery] int? branchId = null)
     {
         List<object> products = new List<object>();
 
         using SqlConnection connection = new SqlConnection(configuration.GetConnectionString("DefaultConnection"));
         await connection.OpenAsync();
         using SqlCommand command = Database.Procedure(connection, "dbo.Product_GetAll");
+        command.Parameters.Add("@BranchId", SqlDbType.Int).Value = branchId.HasValue ? branchId.Value : DBNull.Value;
         using SqlDataReader reader = await command.ExecuteReaderAsync();
         while (await reader.ReadAsync())
         {
@@ -106,6 +107,7 @@ public class SalesController : ControllerBase
             items.Value = lines;
             SqlParameter saleId = command.Parameters.Add("@SaleId", SqlDbType.Int);
             saleId.Direction = ParameterDirection.Output;
+            command.Parameters.Add("@BranchId", SqlDbType.Int).Value = request.BranchId.HasValue ? request.BranchId.Value : DBNull.Value;
             command.ExecuteNonQuery();
 
             int newSaleId = (int)saleId.Value;

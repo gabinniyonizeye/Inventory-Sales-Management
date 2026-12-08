@@ -28,6 +28,7 @@ string[] orderedScripts =
     "15_ProductDeleteWithHistory.sql",
     "16_TotpMfa.sql",
     "17_PerformanceOptimization.sql",
+    "18_EnterpriseMultiBranch.sql",
     "03_SampleData.sql"
 ];
 

@@ -10,6 +10,7 @@ public class SaleItemRequest
 // The whole sale sent by the browser.
 public class CreateSaleRequest
 {
+    public int? BranchId { get; set; }
     public List<SaleItemRequest> Items { get; set; } = new List<SaleItemRequest>();
 }
 

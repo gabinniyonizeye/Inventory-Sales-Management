@@ -13,6 +13,7 @@ public class ReceiptItemRequest
 public class CreateReceiptRequest
 {
     public int SupplierId { get; set; }
+    public int? BranchId { get; set; }
     public List<ReceiptItemRequest> Items { get; set; } = new List<ReceiptItemRequest>();
     public string? Notes { get; set; }
 }

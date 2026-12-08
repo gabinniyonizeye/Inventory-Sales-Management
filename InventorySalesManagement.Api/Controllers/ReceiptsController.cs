@@ -165,6 +165,7 @@ public class ReceiptsController : ControllerBase
             command.Parameters.Add("@Items", SqlDbType.NVarChar, -1).Value = itemsJson;
             command.Parameters.Add("@Notes", SqlDbType.NVarChar, 250).Value =
                 string.IsNullOrWhiteSpace(request.Notes) ? DBNull.Value : (object)request.Notes.Trim();
+            command.Parameters.Add("@BranchId", SqlDbType.Int).Value = request.BranchId ?? 1;
 
             using SqlDataReader reader = command.ExecuteReader();
             if (reader.Read() && int.TryParse(reader[0].ToString(), out int newReceiptId))

@@ -23,23 +23,23 @@ namespace InventorySalesManagement.Api.Controllers
             _logger = logger;
         }
 
-        // 1. LIST + SEARCH + STOCK CALCULATION (Everyone can view)
+        // 1. LIST + SEARCH + BRANCH STOCK CALCULATION (Everyone can view)
         [HttpGet]
-        public async Task<IActionResult> GetProducts(string? search, int? categoryId)
+        public async Task<IActionResult> GetProducts(string? search, int? categoryId, int? branchId = null)
         {
             var products = new List<Product>();
             string connectionString = _configuration.GetConnectionString("DefaultConnection")!;
 
             try
             {
-                if (string.IsNullOrEmpty(search) && !categoryId.HasValue)
+                if (string.IsNullOrEmpty(search) && !categoryId.HasValue && !branchId.HasValue)
                 {
                     var cached = await _cacheService.GetOrCreateAsync("products:all", TimeSpan.FromSeconds(10),
-                        () => QueryProductsAsync(connectionString, null, null));
+                        () => QueryProductsAsync(connectionString, null, null, null));
                     return Ok(cached);
                 }
 
-                products = await QueryProductsAsync(connectionString, search, categoryId);
+                products = await QueryProductsAsync(connectionString, search, categoryId, branchId);
                 return Ok(products);
             }
             catch (SqlException ex)
@@ -49,7 +49,7 @@ namespace InventorySalesManagement.Api.Controllers
             }
         }
 
-        private static async Task<List<Product>> QueryProductsAsync(string connectionString, string? search, int? categoryId)
+        private static async Task<List<Product>> QueryProductsAsync(string connectionString, string? search, int? categoryId, int? branchId)
         {
             var products = new List<Product>();
             using (SqlConnection conn = new SqlConnection(connectionString))
@@ -58,6 +58,7 @@ namespace InventorySalesManagement.Api.Controllers
                 cmd.CommandType = CommandType.StoredProcedure;
                 cmd.Parameters.AddWithValue("@SearchTerm", (object?)search ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("@CategoryId", (object?)categoryId ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@BranchId", (object?)branchId ?? DBNull.Value);
 
                 await conn.OpenAsync();
                 using (SqlDataReader reader = await cmd.ExecuteReaderAsync())
